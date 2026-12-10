@@ -52,3 +52,5 @@ ALTER TABLE users ADD COLUMN is_active BOOLEAN DEFAULT true;
 ALTER TABLE bridges ADD COLUMN latitude DECIMAL(9, 6);
 ALTER TABLE bridges ADD COLUMN longitude DECIMAL(9, 6);
 
+INSERT INTO users (name, surname, username, password_hash, role)
+VALUES ('Ashley', 'Van der Merwe', 'ashley', 'adminashley', 'admin');

@@ -1,9 +1,10 @@
+
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>BridgeGuard - Login</title>
+    <title>SafeBridge - Login</title>
     <link rel="stylesheet" href="style.css" />
     <script src="theme.js"></script>
   </head>
@@ -11,7 +12,7 @@
     <div class="login-wrapper">
       <div class="login-box">
         <div class="logo" style="margin-bottom: 24px">
-          <span class="logo-text">BRIDGE<span class="accent">GUARD</span></span>
+          <span class="logo-text">SAFE<span class="accent">BRIDGE</span></span>
           <div class="logo-sub">Flood and Bridge Monitoring</div>
         </div>
 
@@ -24,6 +25,9 @@
             required
           />
           <button type="submit">Log In</button>
+          <button type="button" onclick="window.location.href='register.html'">
+            Create Account
+          </button>
         </form>
 
         <div id="login-error" class="login-error"></div>

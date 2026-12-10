@@ -1,6 +1,8 @@
-const API_BASE = "https://floodwarning-webapp-z0sk.onrender.com";
+
+const API_BASE = "http://localhost:3000";
 
 const params = new URLSearchParams(window.location.search);
+
 if (params.get("reason") === "notloggedin") {
   document.getElementById("login-error").textContent =
     "Please log in to continue.";
@@ -12,6 +14,7 @@ document.getElementById("login-form").addEventListener("submit", async (e) => {
   const username = document.getElementById("username").value;
   const password = document.getElementById("password").value;
   const errorBox = document.getElementById("login-error");
+
   errorBox.textContent = "";
 
   try {
@@ -28,13 +31,22 @@ document.getElementById("login-form").addEventListener("submit", async (e) => {
       return;
     }
 
-    localStorage.setItem("bridgeguard_user", JSON.stringify(data));
+    // Save the JWT token separately
+    localStorage.setItem("bridgeguard_token", data.token);
 
-    if (data.role === "admin") {
+    // Save the user's details
+    localStorage.setItem(
+      "bridgeguard_user",
+      JSON.stringify(data.user)
+    );
+
+    // Redirect according to the user's role
+    if (data.user.role === "admin") {
       window.location.href = "admin.html";
     } else {
       window.location.href = "dashboard.html";
     }
+
   } catch (err) {
     errorBox.textContent = "Could not reach the server. Is it running?";
   }

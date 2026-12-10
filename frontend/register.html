@@ -1,0 +1,67 @@
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SafeBridge - Create Account</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="theme.js"></script>
+  </head>
+  <body>
+    <div class="login-wrapper">
+      <div class="login-box register-box">
+
+        <div class="logo" style="margin-bottom: 30px">
+          <span class="logo-text">SAFE<span class="accent">BRIDGE</span></span>
+          <div class="logo-sub">Flood and Bridge Monitoring</div>
+        </div>
+
+        <form id="register-form">
+
+          <div class="floating-field">
+            <label for="name">Name</label>
+            <input type="text" id="name" placeholder="Enter your name" required />
+          </div>
+
+          <div class="floating-field">
+            <label for="surname">Surname</label>
+            <input type="text" id="surname" placeholder="Enter your surname" required />
+          </div>
+
+          <div class="floating-field">
+            <label for="username">Username</label>
+            <input type="text" id="username" placeholder="Choose a username" required />
+          </div>
+
+          <div class="floating-field">
+            <label for="phone_number">Phone Number</label>
+            <input type="tel" id="phone_number" placeholder="Enter your phone number" />
+          </div>
+
+          <div class="floating-field">
+            <label for="password">Password</label>
+            <input type="password" id="password" placeholder="Create a password (minimum 8 characters)" minlength="8" required />
+          </div>
+
+          <div class="floating-field">
+            <label for="confirm-password">Confirm Password</label>
+            <input type="password" id="confirm-password" placeholder="Re-enter your password" minlength="8" required />
+          </div>
+
+          <button type="submit">Create Account</button>
+        </form>
+
+        <div id="register-error" class="login-error"></div>
+
+        <p style="text-align: center; margin-top: 20px">
+          Already have an account?
+          <a href="login.html">Log In</a>
+        </p>
+
+      </div>
+    </div>
+
+    <script src="register.js"></script>
+  </body>
+</html>

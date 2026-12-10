@@ -1,609 +1,756 @@
-// Redirect to login if not authenticated, or if this page was reloaded
-const loggedInUser = JSON.parse(localStorage.getItem("bridgeguard_user"));
 
-const navEntries = performance.getEntriesByType("navigation");
-const isReload = navEntries.length > 0 && navEntries[0].type === "reload";
+// ======================================
+// AUTHENTICATION
+// ======================================
 
-if (isReload) {
-  localStorage.removeItem("bridgeguard_user");
-}
+const loggedInUser = JSON.parse(
+  localStorage.getItem("bridgeguard_user")
+);
 
-if (!loggedInUser || isReload) {
+const authToken = localStorage.getItem("bridgeguard_token");
+
+if (!loggedInUser || !authToken) {
   window.location.href = "login.html?reason=notloggedin";
 }
 
-const API_BASE = "https://floodwarning-webapp-z0sk.onrender.com";
+
+// ======================================
+// API CONFIGURATION
+// ======================================
+
+const API_BASE = "http://localhost:3000";
+
+const authHeaders = {
+  "Authorization": `Bearer ${authToken}`
+};
 
 let currentBridgeId = null;
 let currentBridge = null;
 let waterChart = null;
-let vibrationChart = null;
-let lastSeenAlertId = 0;
 
-// Loads all bridges into the dropdown
+
+// ======================================
+// LOAD BRIDGES
+// ======================================
+
 async function loadBridges() {
-  const response = await fetch(`${API_BASE}/api/bridges`);
-  const bridges = await response.json();
 
-  const select = document.getElementById("bridge-select");
+  try {
 
-  select.innerHTML = "";
+    const response = await fetch(`${API_BASE}/api/bridges`, {
+      headers: authHeaders
+    });
 
-  bridges.forEach((bridge) => {
-    const option = document.createElement("option");
+    if (!response.ok) {
+      throw new Error("Could not load bridges.");
+    }
 
-    option.value = bridge.id;
-    option.textContent = `${bridge.name} (${bridge.code})`;
+    const bridges = await response.json();
 
-    select.appendChild(option);
-  });
+    const select = document.getElementById("bridge-select");
 
-  const params = new URLSearchParams(window.location.search);
-  const requestedBridgeId = params.get("bridge");
+    select.innerHTML = "";
 
-  const initialBridge = requestedBridgeId
-    ? bridges.find((b) => b.id == requestedBridgeId)
-    : bridges[0];
+    if (bridges.length === 0) {
 
-  if (initialBridge) {
-    select.value = initialBridge.id;
+      select.innerHTML = `
+        <option value="">No bridges available</option>
+      `;
 
-    loadBridgeDetails(initialBridge);
-    loadReadings(initialBridge.id);
+      document.getElementById("bridge-name").textContent =
+        "No bridges available";
+
+      resetDashboardFields();
+
+      return;
+    }
+
+    bridges.forEach((bridge) => {
+
+      const option = document.createElement("option");
+
+      option.value = bridge.id;
+
+      option.textContent = `${bridge.name} (${bridge.code})`;
+
+      select.appendChild(option);
+
+    });
+
+    const params = new URLSearchParams(window.location.search);
+
+    const requestedBridgeId = params.get("bridge");
+
+    const initialBridge = requestedBridgeId
+      ? bridges.find((b) => b.id == requestedBridgeId)
+      : bridges[0];
+
+    if (initialBridge) {
+
+      select.value = initialBridge.id;
+
+      loadBridgeDetails(initialBridge);
+
+      await loadReadings(initialBridge.id);
+
+    }
+
+    select.addEventListener("change", () => {
+
+      const selected = bridges.find(
+        (b) => b.id == select.value,
+      );
+
+      if (selected) {
+
+        loadBridgeDetails(selected);
+
+        loadReadings(selected.id);
+
+      }
+
+    });
+
+  } catch (error) {
+
+    console.error("Bridge loading error:", error);
+
+    document.getElementById("bridge-name").textContent =
+      "Unable to load bridges";
+
+    resetDashboardFields();
+
   }
 
-  select.addEventListener("change", () => {
-    const selected = bridges.find((b) => b.id == select.value);
-
-    if (selected) {
-      loadBridgeDetails(selected);
-      loadReadings(selected.id);
-      loadDashboardAlerts();
-    }
-  });
 }
 
-// Displays bridge information
+
+// ======================================
+// DISPLAY BRIDGE INFORMATION
+// ======================================
+
 function loadBridgeDetails(bridge) {
+
   currentBridgeId = bridge.id;
+
   currentBridge = bridge;
 
   document.getElementById("bridge-name").textContent =
     bridge.name.toUpperCase();
 
-  document.getElementById("bridge-location").textContent = bridge.location;
+  document.getElementById("bridge-location").textContent =
+    bridge.location || "Location unavailable";
 
-  document.getElementById("bridge-code").textContent = bridge.code;
+  document.getElementById("bridge-code").textContent =
+    bridge.code || "";
 
-  loadWeather(bridge.id);
+  resetDashboardFields();
+
 }
 
-// Loads readings for the selected bridge
+
+// ======================================
+// LOAD SENSOR READINGS
+// ======================================
+
 async function loadReadings(bridgeId) {
+
   if (!bridgeId) return;
 
-  const response = await fetch(`${API_BASE}/api/bridges/${bridgeId}/readings`);
+  try {
 
-  const readings = await response.json();
+    const response = await fetch(
+      `${API_BASE}/api/bridges/${bridgeId}/readings`,
+      {
+        headers: authHeaders
+      }
+    );
 
-  if (readings.length === 0) {
+    if (!response.ok) {
+      throw new Error("Could not load bridge readings.");
+    }
+
+    const readings = await response.json();
+
+    if (!Array.isArray(readings) || readings.length === 0) {
+
+      resetDashboardFields();
+
+      return;
+
+    }
+
+    const latest = readings[0];
+
+    updateStatusCards(latest);
+
+    updateWaterChart(readings);
+
+  } catch (error) {
+
+    console.error("Reading error:", error);
+
     resetDashboardFields();
+
+  }
+
+}
+
+
+// ======================================
+// RESET DASHBOARD
+// ======================================
+
+function resetDashboardFields() {
+
+  document.getElementById("bridge-status").textContent =
+    "NO DATA";
+
+  document.getElementById("water-level").textContent =
+    "-- cm";
+
+  document.getElementById("buzzer-status").textContent =
+    "--";
+
+  document.getElementById("barrier-status").textContent =
+    "--";
+
+  document.getElementById("last-updated").textContent =
+    "Last updated: --";
+
+  updateStatusClass(
+    document.getElementById("bridge-status"),
+    "status-neutral",
+  );
+
+  updateStatusClass(
+    document.getElementById("buzzer-status"),
+    "status-neutral",
+  );
+
+  updateStatusClass(
+    document.getElementById("barrier-status"),
+    "status-neutral",
+  );
+
+  createEmptyWaterChart();
+
+}
+
+
+// ======================================
+// STATUS COLOUR CLASSES
+// ======================================
+
+function updateStatusClass(element, className) {
+
+  if (!element) return;
+
+  element.classList.remove(
+    "status-safe",
+    "status-danger",
+    "status-warning",
+    "status-neutral",
+    "status-on",
+    "status-off",
+  );
+
+  element.classList.add(className);
+
+}
+
+
+// ======================================
+// UPDATE STATUS BOXES
+// ======================================
+
+function updateStatusCards(reading) {
+
+  if (!currentBridge) return;
+
+  const waterDistance = parseFloat(
+    reading.water_level_cm,
+  );
+
+  const warningThreshold = parseFloat(
+    currentBridge.warning_threshold_cm,
+  );
+
+  const dangerThreshold = parseFloat(
+    currentBridge.danger_threshold_cm,
+  );
+
+  const bridgeStatusElement =
+    document.getElementById("bridge-status");
+
+  const waterElement =
+    document.getElementById("water-level");
+
+  const buzzerElement =
+    document.getElementById("buzzer-status");
+
+  const barrierElement =
+    document.getElementById("barrier-status");
+
+
+  // WATER DISTANCE
+
+  if (!Number.isFinite(waterDistance) || waterDistance < 0) {
+
+    waterElement.textContent = "No reading";
+
+  } else {
+
+    waterElement.textContent =
+      `${waterDistance} cm`;
+
+  }
+
+
+  // BRIDGE STATUS
+
+  if (!Number.isFinite(waterDistance) || waterDistance < 0) {
+
+    bridgeStatusElement.textContent = "NO DATA";
+
+    updateStatusClass(
+      bridgeStatusElement,
+      "status-neutral",
+    );
+
+  } else if (
+    Number.isFinite(dangerThreshold) &&
+    waterDistance <= dangerThreshold
+  ) {
+
+    bridgeStatusElement.textContent = "DANGER";
+
+    updateStatusClass(
+      bridgeStatusElement,
+      "status-danger",
+    );
+
+  } else if (
+    Number.isFinite(warningThreshold) &&
+    waterDistance <= warningThreshold
+  ) {
+
+    bridgeStatusElement.textContent = "WARNING";
+
+    updateStatusClass(
+      bridgeStatusElement,
+      "status-warning",
+    );
+
+  } else {
+
+    bridgeStatusElement.textContent = "SAFE";
+
+    updateStatusClass(
+      bridgeStatusElement,
+      "status-safe",
+    );
+
+  }
+
+
+  // BUZZER STATUS
+
+  const buzzerOn =
+    reading.buzzer_status === true ||
+    reading.buzzer_status === 1 ||
+    String(reading.buzzer_status).toLowerCase() === "true";
+
+  buzzerElement.textContent = buzzerOn ? "ON" : "OFF";
+
+  updateStatusClass(
+    buzzerElement,
+    buzzerOn ? "status-on" : "status-off",
+  );
+
+
+  // SINGLE BARRIER STATUS
+
+  const barrierOpen =
+    reading.barrier1_status === true ||
+    reading.barrier1_status === 1 ||
+    String(reading.barrier1_status).toLowerCase() === "true";
+
+  barrierElement.textContent =
+    barrierOpen ? "OPEN" : "CLOSED";
+
+
+  // LAST UPDATED
+
+  document.getElementById("last-updated").textContent =
+    "Last updated: " +
+    new Date(reading.timestamp).toLocaleString();
+
+}
+
+
+// ======================================
+// CREATE EMPTY WATER LEVEL CHART
+// ======================================
+
+function createEmptyWaterChart() {
+
+  const canvas = document.getElementById("water-level-chart");
+
+  if (!canvas) {
+    console.error("Water level chart canvas not found.");
     return;
   }
 
-  const latest = readings[0];
-
-  updateStatusCards(latest);
-  updateCharts(readings);
-}
-
-// Resets reading-related dashboard fields
-function resetDashboardFields() {
-  document.getElementById("bridge-status").textContent = "NO DATA";
-  document.getElementById("water-level").textContent = "-- cm";
-  document.getElementById("vibration-status").textContent = "--";
-  document.getElementById("buzzer-status").textContent = "--";
-  document.getElementById("barrier1-status").textContent = "--";
-  document.getElementById("barrier2-status").textContent = "--";
-  document.getElementById("esp32-status").textContent = "--";
-  document.getElementById("last-updated").textContent = "Last updated: --";
-
-  const waterCtx = document.getElementById("water-level-chart");
-  const vibrationCtx = document.getElementById("vibration-chart");
-
   if (waterChart) {
+
     waterChart.destroy();
+
+    waterChart = null;
+
   }
 
-  if (vibrationChart) {
-    vibrationChart.destroy();
+  const dangerThreshold = currentBridge
+    ? parseFloat(currentBridge.danger_threshold_cm)
+    : NaN;
+
+  const warningThreshold = currentBridge
+    ? parseFloat(currentBridge.warning_threshold_cm)
+    : NaN;
+
+  const labels = ["", "Waiting for readings", ""];
+
+  const datasets = [
+
+    {
+      label: "Water Distance (cm)",
+      data: [null, null, null],
+      borderColor: "#38bdf8",
+      backgroundColor: "rgba(56, 189, 248, 0.1)",
+      tension: 0.3,
+      fill: true,
+      pointRadius: 3,
+      spanGaps: false,
+    },
+
+  ];
+
+
+  // DANGER THRESHOLD
+
+  if (Number.isFinite(dangerThreshold)) {
+
+    datasets.push({
+
+      label: "Danger Threshold",
+      data: labels.map(() => dangerThreshold),
+      borderColor: "#f87171",
+      borderDash: [6, 5],
+      pointRadius: 0,
+      fill: false,
+
+    });
+
   }
 
-  if (!currentBridge) return;
 
-  const emptyLabels = ["", ""];
+  // WARNING THRESHOLD
 
-  const dangerLine = emptyLabels.map(() =>
-    parseFloat(currentBridge.danger_threshold_cm),
-  );
+  if (Number.isFinite(warningThreshold)) {
 
-  const warningLine = emptyLabels.map(() =>
-    parseFloat(currentBridge.warning_threshold_cm),
-  );
+    datasets.push({
 
-  const vibrationThresholdLine = emptyLabels.map(() =>
-    parseFloat(currentBridge.vibration_threshold_g),
-  );
+      label: "Warning Threshold",
+      data: labels.map(() => warningThreshold),
+      borderColor: "#fbbf24",
+      borderDash: [6, 5],
+      pointRadius: 0,
+      fill: false,
 
-  waterChart = new Chart(waterCtx, {
+    });
+
+  }
+
+
+  waterChart = new Chart(canvas, {
+
     type: "line",
 
     data: {
-      labels: emptyLabels,
-
-      datasets: [
-        {
-          label: "Water Level (cm)",
-          data: [],
-          pointStyle: "line",
-        },
-
-        {
-          label: "Danger",
-          data: dangerLine,
-          borderColor: "#f87171",
-          borderDash: [5, 5],
-          pointRadius: 0,
-          pointStyle: "line",
-        },
-
-        {
-          label: "Warning",
-          data: warningLine,
-          borderColor: "#fbbf24",
-          borderDash: [5, 5],
-          pointRadius: 0,
-          pointStyle: "line",
-        },
-      ],
+      labels,
+      datasets,
     },
 
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
+    options: getChartOptions(),
 
-      plugins: {
-        legend: {
-          labels: {
-            usePointStyle: true,
-          },
-        },
-      },
-    },
   });
 
-  vibrationChart = new Chart(vibrationCtx, {
-    type: "line",
-
-    data: {
-      labels: emptyLabels,
-
-      datasets: [
-        {
-          label: "Vibration",
-          data: [],
-          pointStyle: "line",
-        },
-
-        {
-          label: "Threshold",
-          data: vibrationThresholdLine,
-          borderColor: "#f87171",
-          borderDash: [5, 5],
-          pointRadius: 0,
-          pointStyle: "line",
-        },
-      ],
-    },
-
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-
-      plugins: {
-        legend: {
-          labels: {
-            usePointStyle: true,
-          },
-        },
-      },
-    },
-  });
 }
 
-// Updates the dashboard status cards.
-// water_level_cm is RAW sensor distance — SMALLER means MORE dangerous.
-function updateStatusCards(reading) {
+
+// ======================================
+// UPDATE WATER LEVEL CHART
+// ======================================
+
+function updateWaterChart(readings) {
+
   if (!currentBridge) return;
 
-  const waterLevel = parseFloat(reading.water_level_cm);
-  const vibration = parseFloat(reading.vibration_g);
+  if (!readings || readings.length === 0) {
 
-  const warningThreshold = parseFloat(currentBridge.warning_threshold_cm);
+    createEmptyWaterChart();
 
-  const dangerThreshold = parseFloat(currentBridge.danger_threshold_cm);
+    return;
 
-  const vibrationThreshold = parseFloat(currentBridge.vibration_threshold_g);
-
-  // Water level
-  if (waterLevel < 0) {
-    document.getElementById("water-level").textContent = "No reading";
-  } else {
-    document.getElementById("water-level").textContent = `${waterLevel} cm`;
   }
-
-  // Vibration status
-  document.getElementById("vibration-status").textContent =
-    vibration >= vibrationThreshold ? "HIGH" : "NORMAL";
-
-  // Bridge status — smaller distance = more dangerous, so <=
-  if (waterLevel < 0) {
-    document.getElementById("bridge-status").textContent = "NO DATA";
-  } else if (waterLevel <= dangerThreshold) {
-    document.getElementById("bridge-status").textContent = "DANGER";
-  } else if (waterLevel <= warningThreshold) {
-    document.getElementById("bridge-status").textContent = "WARNING";
-  } else {
-    document.getElementById("bridge-status").textContent = "SAFE";
-  }
-
-  // Buzzer status
-  document.getElementById("buzzer-status").textContent = reading.buzzer_status
-    ? "ACTIVE"
-    : "INACTIVE";
-
-  // Barrier 1
-  document.getElementById("barrier1-status").textContent =
-    reading.barrier1_status ? "OPEN" : "CLOSED";
-
-  // Barrier 2
-  document.getElementById("barrier2-status").textContent =
-    reading.barrier2_status ? "OPEN" : "CLOSED";
-
-  // ESP32 connection
-  document.getElementById("esp32-status").textContent = "CONNECTED";
-
-  // Last update
-  document.getElementById("last-updated").textContent =
-    "Last updated: " + new Date(reading.timestamp).toLocaleString();
-}
-
-// Builds the water and vibration charts
-function updateCharts(readings) {
-  if (!currentBridge) return;
 
   const sorted = [...readings].reverse();
 
-  const labels = sorted.map((r) =>
-    new Date(r.timestamp).toLocaleTimeString([], {
-      hour: "2-digit",
-      minute: "2-digit",
-    }),
-  );
+  const labels = sorted.map((reading) => {
 
-  const waterData = sorted.map((r) => parseFloat(r.water_level_cm));
-
-  const vibrationData = sorted.map((r) => parseFloat(r.vibration_g));
-
-  const dangerLine = labels.map(() =>
-    parseFloat(currentBridge.danger_threshold_cm),
-  );
-
-  const warningLine = labels.map(() =>
-    parseFloat(currentBridge.warning_threshold_cm),
-  );
-
-  const vibrationThresholdLine = labels.map(() =>
-    parseFloat(currentBridge.vibration_threshold_g),
-  );
-
-  const waterCtx = document.getElementById("water-level-chart");
-
-  const vibrationCtx = document.getElementById("vibration-chart");
-
-  if (waterChart) {
-    waterChart.destroy();
-  }
-
-  if (vibrationChart) {
-    vibrationChart.destroy();
-  }
-
-  waterChart = new Chart(waterCtx, {
-    type: "line",
-
-    data: {
-      labels,
-
-      datasets: [
-        {
-          label: "Water Level (cm)",
-          data: waterData,
-          borderColor: "#38bdf8",
-          tension: 0.3,
-          pointStyle: "line",
-        },
-
-        {
-          label: "Danger",
-          data: dangerLine,
-          borderColor: "#f87171",
-          borderDash: [5, 5],
-          pointRadius: 0,
-          pointStyle: "line",
-        },
-
-        {
-          label: "Warning",
-          data: warningLine,
-          borderColor: "#fbbf24",
-          borderDash: [5, 5],
-          pointRadius: 0,
-          pointStyle: "line",
-        },
-      ],
-    },
-
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-
-      plugins: {
-        legend: {
-          labels: {
-            usePointStyle: true,
-          },
-        },
+    return new Date(reading.timestamp).toLocaleTimeString(
+      [],
+      {
+        hour: "2-digit",
+        minute: "2-digit",
       },
-    },
-  });
-
-  vibrationChart = new Chart(vibrationCtx, {
-    type: "line",
-
-    data: {
-      labels,
-
-      datasets: [
-        {
-          label: "Vibration",
-          data: vibrationData,
-          borderColor: "#c084fc",
-          tension: 0.3,
-          pointStyle: "line",
-        },
-
-        {
-          label: "Threshold",
-          data: vibrationThresholdLine,
-          borderColor: "#f87171",
-          borderDash: [5, 5],
-          pointRadius: 0,
-          pointStyle: "line",
-        },
-      ],
-    },
-
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-
-      plugins: {
-        legend: {
-          labels: {
-            usePointStyle: true,
-          },
-        },
-      },
-    },
-  });
-}
-
-function weatherCodeToText(code) {
-  if (code === 0) return "Clear";
-  if (code <= 3) return "Cloudy";
-  if (code <= 48) return "Fog";
-  if (code <= 67) return "Rain";
-  if (code <= 77) return "Snow";
-  if (code <= 82) return "Showers";
-
-  return "Storm";
-}
-
-function weatherCodeToIcon(code) {
-  if (code === 0) return "☀️";
-  if (code <= 3) return "☁️";
-  if (code <= 48) return "🌫️";
-  if (code <= 67) return "🌧️";
-  if (code <= 77) return "❄️";
-  if (code <= 82) return "🌦️";
-
-  return "⛈️";
-}
-
-async function loadWeather(bridgeId) {
-  const response = await fetch(`${API_BASE}/api/bridges/${bridgeId}/weather`);
-
-  const weather = await response.json();
-
-  if (weather.error) return;
-
-  document.getElementById("weather-location").textContent =
-    currentBridge.location;
-
-  const widget = document.getElementById("weather-widget");
-
-  const current = weather.current;
-  const daily = weather.daily;
-
-  let html = `
-    <div class="weather-current">
-
-      <div class="weather-current-icon">
-        ${weatherCodeToIcon(current.weather_code)}
-      </div>
-
-      <div>
-
-        <div class="weather-current-temp">
-          ${Math.round(current.temperature_2m)}°C
-        </div>
-
-        <div class="weather-current-desc">
-          ${weatherCodeToText(current.weather_code)}
-        </div>
-
-      </div>
-
-    </div>
-
-    <div class="weather-days">
-  `;
-
-  for (let i = 0; i < 3; i++) {
-    const dayLabel =
-      i === 0
-        ? "Today"
-        : new Date(daily.time[i]).toLocaleDateString([], { weekday: "short" });
-
-    html += `
-      <div class="weather-day">
-
-        <div class="weather-day-label">
-          ${dayLabel}
-        </div>
-
-        <div class="weather-day-icon">
-          ${weatherCodeToIcon(daily.weather_code[i])}
-        </div>
-
-        <div class="weather-day-temp">
-          ${Math.round(daily.temperature_2m_max[i])}°/
-          ${Math.round(daily.temperature_2m_min[i])}°
-        </div>
-
-        <div class="weather-day-rain">
-          ${daily.precipitation_probability_max[i]}%
-        </div>
-
-      </div>
-    `;
-  }
-
-  html += `</div>`;
-
-  widget.innerHTML = html;
-}
-
-function showAlertPopup(alert) {
-  const container = document.getElementById("alert-popup");
-
-  const item = document.createElement("div");
-
-  item.className = "alert-popup-item";
-
-  item.innerHTML = `
-    <div class="alert-popup-title">
-      ⚠ Critical Alert — Another Bridge
-    </div>
-
-    <div class="alert-popup-message">
-      ${alert.message}
-    </div>
-
-    <div class="alert-popup-sub">
-      ${alert.bridge_name} (${alert.bridge_code})
-    </div>
-  `;
-
-  container.appendChild(item);
-
-  setTimeout(() => {
-    item.remove();
-  }, 8000);
-}
-
-async function loadDashboardAlerts(isInitialLoad = false) {
-  const response = await fetch(`${API_BASE}/api/alerts`);
-  const alerts = await response.json();
-
-  // Skip pop-ups on the very first load — otherwise every alert
-  // that's ever existed would look "new" and pop up at once
-  if (!isInitialLoad) {
-    const newDangerAlerts = alerts.filter(
-      (a) =>
-        a.id > lastSeenAlertId &&
-        a.severity === "danger" &&
-        a.bridge_id !== currentBridgeId,
     );
 
-    newDangerAlerts.forEach((alert) => showAlertPopup(alert));
-  }
-
-  if (alerts.length > 0) {
-    lastSeenAlertId = Math.max(...alerts.map((a) => a.id));
-  }
-
-  const bridgeAlerts = alerts.filter((a) => a.bridge_id === currentBridgeId);
-
-  const banner = document.getElementById("critical-banner");
-  const bannerTitle = document.getElementById("critical-banner-title");
-  const bannerSub = document.getElementById("critical-banner-sub");
-
-  const dangerAlerts = bridgeAlerts.filter((a) => a.severity === "danger");
-
-  if (dangerAlerts.length > 0) {
-    banner.classList.add("danger");
-    bannerTitle.textContent = `${dangerAlerts.length} Critical Alert${dangerAlerts.length > 1 ? "s" : ""}`;
-    bannerSub.textContent = dangerAlerts[0].message;
-  } else {
-    banner.classList.remove("danger");
-    bannerTitle.textContent = "No Critical Alerts";
-    bannerSub.textContent = "This bridge is currently safe.";
-  }
-
-  const listBox = document.getElementById("dashboard-alerts-list");
-  listBox.innerHTML = "";
-
-  bridgeAlerts.slice(0, 3).forEach((alert) => {
-    const row = document.createElement("div");
-    row.className = "alert-row";
-    const iconColor = alert.severity === "danger" ? "#f87171" : "#fbbf24";
-    row.innerHTML = `
-      <span class="alert-icon" style="color: ${iconColor};">&#9888;</span>
-      <div class="alert-text">
-        <div class="alert-message">${alert.message}</div>
-        <div class="alert-sub">${alert.bridge_name}</div>
-      </div>
-    `;
-    listBox.appendChild(row);
   });
+
+  const waterData = sorted.map((reading) => {
+
+    const value = parseFloat(reading.water_level_cm);
+
+    return Number.isFinite(value) && value >= 0
+      ? value
+      : null;
+
+  });
+
+  const dangerThreshold = parseFloat(
+    currentBridge.danger_threshold_cm,
+  );
+
+  const warningThreshold = parseFloat(
+    currentBridge.warning_threshold_cm,
+  );
+
+  const datasets = [
+
+    {
+      label: "Water Distance (cm)",
+      data: waterData,
+      borderColor: "#38bdf8",
+      backgroundColor: "rgba(56, 189, 248, 0.1)",
+      tension: 0.3,
+      fill: true,
+      pointRadius: 3,
+      pointHoverRadius: 6,
+    },
+
+  ];
+
+
+  if (Number.isFinite(dangerThreshold)) {
+
+    datasets.push({
+
+      label: "Danger Threshold",
+      data: labels.map(() => dangerThreshold),
+      borderColor: "#f87171",
+      borderDash: [6, 5],
+      pointRadius: 0,
+      fill: false,
+
+    });
+
+  }
+
+
+  if (Number.isFinite(warningThreshold)) {
+
+    datasets.push({
+
+      label: "Warning Threshold",
+      data: labels.map(() => warningThreshold),
+      borderColor: "#fbbf24",
+      borderDash: [6, 5],
+      pointRadius: 0,
+      fill: false,
+
+    });
+
+  }
+
+
+  if (waterChart) {
+
+    waterChart.destroy();
+
+    waterChart = null;
+
+  }
+
+  const canvas = document.getElementById("water-level-chart");
+
+  if (!canvas) return;
+
+  waterChart = new Chart(canvas, {
+
+    type: "line",
+
+    data: {
+      labels,
+      datasets,
+    },
+
+    options: getChartOptions(),
+
+  });
+
 }
 
-// Start dashboard — wait for the bridge to actually be selected
-// (currentBridgeId set) before checking alerts for the first time
-async function initDashboard() {
-  await loadBridges();
-  await loadDashboardAlerts(true); // establish baseline, no pop-ups yet
+
+// ======================================
+// CHART OPTIONS
+// ======================================
+
+function getChartOptions() {
+
+  const textColor = getComputedStyle(document.body)
+    .getPropertyValue("--text-secondary")
+    .trim() || "#999999";
+
+  return {
+
+    responsive: true,
+
+    maintainAspectRatio: false,
+
+    interaction: {
+
+      intersect: false,
+
+      mode: "index",
+
+    },
+
+    plugins: {
+
+      legend: {
+
+        display: true,
+
+        position: "top",
+
+        labels: {
+
+          usePointStyle: true,
+
+          color: textColor,
+
+        },
+
+      },
+
+    },
+
+    scales: {
+
+      x: {
+
+        display: true,
+
+        ticks: {
+
+          color: textColor,
+
+        },
+
+        grid: {
+
+          display: true,
+
+          color: "rgba(150, 150, 150, 0.08)",
+
+        },
+
+      },
+
+      y: {
+
+        display: true,
+
+        beginAtZero: true,
+
+        min: 0,
+
+        max: 405,
+
+        title: {
+
+          display: true,
+
+          text: "Distance (cm)",
+
+          color: textColor,
+
+        },
+
+        ticks: {
+
+          color: textColor,
+
+          stepSize: 50,
+
+        },
+
+        grid: {
+
+          display: true,
+
+          color: "rgba(150, 150, 150, 0.08)",
+
+        },
+
+      },
+
+    },
+
+  };
+
 }
+
+
+// ======================================
+// INITIALISE DASHBOARD
+// ======================================
+
+async function initDashboard() {
+
+  createEmptyWaterChart();
+
+  await loadBridges();
+
+}
+
+
+// Start dashboard
 
 initDashboard();
 
-// Refresh readings and alerts every 5 minutes
+
+// ======================================
+// AUTOMATIC DATA REFRESH
+// ======================================
+
 setInterval(() => {
+
   if (currentBridgeId) {
+
     loadReadings(currentBridgeId);
+
   }
 
-  loadDashboardAlerts();
 }, 300000);

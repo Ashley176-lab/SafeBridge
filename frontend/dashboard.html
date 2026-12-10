@@ -1,24 +1,37 @@
+
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>BridgeGuard - Flood and Bridge Monitoring</title>
+
+    <title>SafeBridge - Flood and Bridge Monitoring</title>
+
     <link rel="stylesheet" href="style.css" />
+
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="theme.js"></script>
+
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
     />
   </head>
+
   <body>
     <div class="layout">
-      <!-- Sidebar -->
+
+      <!-- SIDEBAR -->
       <aside class="sidebar">
+
         <div class="logo">
-          <span class="logo-text">BRIDGE<span class="accent">GUARD</span></span>
-          <div class="logo-sub">Flood and Bridge Monitoring</div>
+          <span class="logo-text">
+            SAFE<span class="accent">BRIDGE</span>
+          </span>
+
+          <div class="logo-sub">
+            Flood and Bridge Monitoring
+          </div>
         </div>
 
         <nav class="nav">
@@ -31,136 +44,165 @@
 
         <div class="system-status">
           <div class="label">System Status</div>
+
           <div class="status-ok">
-            <span class="dot"></span> All Systems Operational
+            <span class="dot"></span>
+            All Systems Operational
           </div>
         </div>
+
       </aside>
 
-      <!-- Main content -->
-      <main class="main">
-        <!-- Top bar -->
-        <div class="topbar">
-          <select id="bridge-select" class="bridge-select">
-            <option value="">Search bridge...</option>
-          </select>
-        </div>
 
-        <!-- Bridge header -->
-        <div class="bridge-header">
-          <div>
-            <h1 id="bridge-name">Loading...</h1>
-            <div class="bridge-meta">
-              <span id="bridge-location">--</span>
-              <span id="bridge-code" class="badge">--</span>
+      <!-- MAIN DASHBOARD -->
+      <main class="main dashboard-main">
+
+        <!-- SEARCH BAR -->
+        <div class="topbar dashboard-topbar">
+
+          <div class="dashboard-search">
+            <i class="fa-solid fa-magnifying-glass"></i>
+
+            <select id="bridge-select" class="bridge-select">
+              <option value="">Search bridge...</option>
+            </select>
+          </div>
+
+          <div class="dashboard-live-info">
+            <span class="live-badge">
+              <span class="dot"></span>
+              LIVE
+            </span>
+
+            <div id="last-updated" class="last-updated">
+              Last updated: --
             </div>
           </div>
-          <div class="header-right">
-            <span class="live-badge"><span class="dot"></span> LIVE</span>
-            <div id="last-updated" class="last-updated">Last updated: --</div>
-          </div>
+
         </div>
 
-        <!-- Critical alert banner -->
-        <div id="critical-banner" class="critical-banner">
-          <span id="critical-banner-icon">&#9888;</span>
-          <div class="critical-banner-text">
-            <div id="critical-banner-title">No Critical Alerts</div>
-            <div id="critical-banner-sub">
-              All monitored bridges are currently safe.
-            </div>
-          </div>
-          <a href="alerts.html" class="critical-banner-link">View All Alerts</a>
+
+        <!-- BRIDGE LOCATION -->
+        <div class="bridge-location-small">
+          <i class="fa-solid fa-location-dot"></i>
+          <span id="bridge-location">Loading location...</span>
+          <span id="bridge-code"></span>
         </div>
 
-        <!-- Stat cards -->
-        <section class="stat-cards">
-          <div class="card">
-            <div class="card-icon" style="color: #34d399">
+
+        <!-- BRIDGE IMAGE AND FLOATING STATUS BOXES -->
+        <section class="bridge-showcase">
+
+          <!-- Bridge photograph -->
+          <img
+            id="bridge-image"
+            src="Purple Night View of Suspension Bridge Over Water.jpg"
+            alt="Photograph of the monitored bridge"
+            class="bridge-photo"
+          />
+
+
+          <!-- TOP LEFT: BRIDGE STATUS -->
+          <div class="floating-status bridge-status-box">
+
+            <div class="floating-status-heading">
               <i class="fa-solid fa-shield-halved"></i>
+              Bridge Status
             </div>
-            <div class="card-label">Bridge Status</div>
-            <div id="bridge-status" class="card-value">--</div>
-          </div>
-          <div class="card">
-            <div class="card-icon" style="color: #38bdf8">
-              <i class="fa-solid fa-droplet"></i>
+
+            <div id="bridge-status" class="floating-status-value">
+              NO DATA
             </div>
-            <div class="card-label">Water Level</div>
-            <div id="water-level" class="card-value">-- cm</div>
+
           </div>
-          <div class="card">
-            <div class="card-icon" style="color: #c084fc">
-              <i class="fa-solid fa-wave-square"></i>
-            </div>
-            <div class="card-label">Vibration Status</div>
-            <div id="vibration-status" class="card-value">--</div>
-          </div>
-          <div class="card">
-            <div class="card-icon" style="color: #fb923c">
+
+
+          <!-- TOP RIGHT: BUZZER STATUS -->
+          <div class="floating-status buzzer-status-box">
+
+            <div class="floating-status-heading">
               <i class="fa-solid fa-volume-high"></i>
+              Buzzer Status
             </div>
-            <div class="card-label">Buzzer</div>
-            <div id="buzzer-status" class="card-value">--</div>
-          </div>
-          <div class="card">
-            <div class="card-icon" style="color: #34d399">
-              <i class="fa-solid fa-wifi"></i>
+
+            <div id="buzzer-status" class="floating-status-value">
+              --
             </div>
-            <div class="card-label">ESP32 Status</div>
-            <div id="esp32-status" class="card-value">--</div>
+
           </div>
+
+
+          <!-- BOTTOM LEFT: WATER DISTANCE -->
+          <div class="floating-status water-status-box">
+
+            <div class="floating-status-heading">
+              <i class="fa-solid fa-droplet"></i>
+              Water Distance
+            </div>
+
+            <div id="water-level" class="floating-status-value">
+              -- cm
+            </div>
+
+          </div>
+
+
+          <!-- BOTTOM RIGHT: SINGLE BARRIER STATUS -->
+          <div class="floating-status barrier-status-box">
+
+            <div class="floating-status-heading">
+              <i class="fa-solid fa-road-barrier"></i>
+              Barrier Status
+            </div>
+
+            <div id="barrier-status" class="floating-status-value">
+              --
+            </div>
+
+          </div>
+
+
+          <!-- BRIDGE NAME SIGN -->
+          <div class="bridge-name-sign">
+            <span id="bridge-name">Loading bridge...</span>
+          </div>
+
         </section>
 
-        <!-- Barrier status -->
-        <div class="two-col-row">
-          <section class="panel">
-            <div class="panel-title">BARRIER STATUS</div>
-            <div class="barrier-row">
-              <div>
-                <div class="barrier-icon">
-                  <i class="fa-solid fa-road-barrier"></i>
-                </div>
-                <div class="barrier-label">Barrier 1 (Left Side)</div>
-                <div id="barrier1-status" class="barrier-value">--</div>
-              </div>
-              <div>
-                <div class="barrier-icon">
-                  <i class="fa-solid fa-road-barrier"></i>
-                </div>
-                <div class="barrier-label">Barrier 2 (Right Side)</div>
-                <div id="barrier2-status" class="barrier-value">--</div>
-              </div>
-            </div>
-          </section>
 
-          <section class="panel">
-            <div class="panel-title">
-              WEATHER FORECAST — <span id="weather-location"></span>
-            </div>
-            <div id="weather-widget" class="weather-widget"></div>
-          </section>
-        </div>
+        <!-- WATER DISTANCE GRAPH -->
+        <section class="panel water-history-panel">
 
-        <!-- Charts + alerts -->
-        <section class="charts">
-          <div class="panel">
-            <div class="panel-title">WATER LEVEL HISTORY (cm)</div>
+          <div class="water-history-heading">
+
+            <div>
+              <div class="panel-title">
+                WATER DISTANCE HISTORY
+              </div>
+
+              <p>
+                Sensor measurements over time (cm)
+              </p>
+            </div>
+
+            <div class="chart-unit">
+              <i class="fa-solid fa-chart-line"></i>
+              Centimetres (cm)
+            </div>
+
+          </div>
+
+          <div class="water-chart-container">
             <canvas id="water-level-chart"></canvas>
           </div>
-          <div class="panel">
-            <div class="panel-title">VIBRATION HISTORY</div>
-            <canvas id="vibration-chart"></canvas>
-          </div>
-          <div class="panel">
-            <div class="panel-title">RECENT ALERTS</div>
-            <div id="dashboard-alerts-list"></div>
-          </div>
+
         </section>
+
       </main>
+
     </div>
 
     <script src="script.js"></script>
-    <div id="alert-popup" class="alert-popup"></div>
+
   </body>
 </html>

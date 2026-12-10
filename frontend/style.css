@@ -1,3 +1,4 @@
+
 :root {
   --bg-main: #0a0c11;
   --bg-panel: #12151c;
@@ -33,13 +34,17 @@ body {
   min-height: 100vh;
 }
 
-/* Sidebar */
+/* =========================================
+   SIDEBAR
+========================================= */
+
 .sidebar {
   width: 220px;
   border-right: 1px solid var(--border-color);
   padding: 20px;
   display: flex;
   flex-direction: column;
+  flex-shrink: 0;
 }
 
 .logo-text {
@@ -113,11 +118,19 @@ body {
   display: inline-block;
 }
 
-/* Main */
+/* =========================================
+   MAIN CONTENT
+========================================= */
+
 .main {
   flex: 1;
+  min-width: 0;
   padding: 24px;
 }
+
+/* =========================================
+   TOP BAR AND SEARCH
+========================================= */
 
 .topbar {
   margin-bottom: 24px;
@@ -133,6 +146,10 @@ body {
   max-width: 320px;
   width: 100%;
 }
+
+/* =========================================
+   BRIDGE HEADER
+========================================= */
 
 .bridge-header {
   display: flex;
@@ -184,7 +201,10 @@ body {
   margin-top: 6px;
 }
 
-/* Critical alert banner */
+/* =========================================
+   CRITICAL ALERT BANNER
+========================================= */
+
 .critical-banner {
   display: flex;
   align-items: center;
@@ -225,7 +245,10 @@ body {
   text-decoration: none;
 }
 
-/* Stat cards */
+/* =========================================
+   STAT CARDS
+========================================= */
+
 .stat-cards {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -238,9 +261,7 @@ body {
   border: 1px solid var(--border-color);
   border-radius: 12px;
   padding: 16px;
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .card:hover {
@@ -259,16 +280,17 @@ body {
   font-weight: 700;
 }
 
-/* Panels */
+/* =========================================
+   PANELS
+========================================= */
+
 .panel {
   background-color: var(--bg-panel);
   border: 1px solid var(--border-color);
   border-radius: 12px;
   padding: 16px;
   margin-bottom: 16px;
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .panel:hover {
@@ -283,6 +305,10 @@ body {
   font-weight: 600;
   margin-bottom: 12px;
 }
+
+/* =========================================
+   BARRIER STATUS
+========================================= */
 
 .barrier-row {
   display: grid;
@@ -302,7 +328,16 @@ body {
   color: #34d399;
 }
 
-/* Charts + Recent Alerts row */
+.barrier-icon {
+  font-size: 18px;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+/* =========================================
+   CHARTS
+========================================= */
+
 .charts {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
@@ -313,6 +348,10 @@ body {
 #vibration-chart {
   max-height: 220px;
 }
+
+/* =========================================
+   LOGIN PAGE
+========================================= */
 
 .login-wrapper {
   min-height: 100vh;
@@ -369,6 +408,10 @@ body {
   margin-top: 12px;
 }
 
+/* =========================================
+   ADMIN PAGE
+========================================= */
+
 .admin-actions {
   display: flex;
   flex-direction: column;
@@ -384,15 +427,17 @@ body {
   padding: 12px;
   border-radius: 8px;
   font-size: 14px;
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .admin-action-btn:hover {
   border-color: rgba(236, 72, 153, 0.4);
   box-shadow: 0 0 16px rgba(236, 72, 153, 0.15);
 }
+
+/* =========================================
+   MANAGE PAGES
+========================================= */
 
 .manage-page {
   max-width: 600px;
@@ -440,6 +485,10 @@ body {
   cursor: pointer;
   margin-top: 4px;
 }
+
+/* =========================================
+   BRIDGE LIST
+========================================= */
 
 .manage-row {
   display: flex;
@@ -535,6 +584,10 @@ body {
   color: #6b7280;
 }
 
+/* =========================================
+   SETTINGS PAGE
+========================================= */
+
 .settings-row {
   display: flex;
   justify-content: space-between;
@@ -574,6 +627,10 @@ body {
   background-color: rgba(248, 113, 113, 0.2);
 }
 
+/* =========================================
+   ALERTS
+========================================= */
+
 .alert-row {
   display: flex;
   align-items: flex-start;
@@ -611,6 +668,10 @@ body {
   color: var(--text-faint);
   white-space: nowrap;
 }
+
+/* =========================================
+   WEATHER
+========================================= */
 
 .two-col-row {
   display: grid;
@@ -671,13 +732,6 @@ body {
   color: #38bdf8;
 }
 
-.weather-widget {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  min-height: 80px;
-}
-
 .hourly-row {
   display: flex;
   gap: 16px;
@@ -718,16 +772,18 @@ body {
   margin: 4px 0;
 }
 
+/* =========================================
+   CARD ICONS
+========================================= */
+
 .card-icon {
   font-size: 20px;
   margin-bottom: 8px;
 }
 
-.barrier-icon {
-  font-size: 18px;
-  color: var(--text-secondary);
-  margin-bottom: 6px;
-}
+/* =========================================
+   ALERT POPUP
+========================================= */
 
 .alert-popup {
   position: fixed;
@@ -778,7 +834,400 @@ body {
   margin-top: 4px;
 }
 
-/* Responsive layout for tablets and phones */
+/* =========================================
+   REGISTRATION FORM
+========================================= */
+
+.register-box {
+  width: 100%;
+  max-width: 450px;
+  padding: 35px;
+  box-sizing: border-box;
+}
+
+#register-form {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.floating-field {
+  position: relative;
+  width: 100%;
+}
+
+.floating-field input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 16px 14px;
+  font-size: 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background-color: var(--bg-main);
+  color: var(--text-primary);
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.floating-field input::placeholder {
+  color: var(--text-secondary);
+  opacity: 1;
+  font-size: 13px;
+}
+
+.floating-field label {
+  position: absolute;
+  left: 12px;
+  top: -8px;
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  background-color: var(--bg-panel);
+  color: var(--text-secondary);
+  pointer-events: none;
+  z-index: 1;
+  transition: all 0.2s ease;
+}
+
+.floating-field input:focus {
+  border-color: #ec4899;
+}
+
+.floating-field:focus-within label {
+  color: #ec4899;
+  font-size: 11px;
+}
+
+.floating-field input:not(:placeholder-shown) + label {
+  color: #ec4899;
+}
+
+#register-form button {
+  width: 100%;
+  padding: 14px;
+  font-size: 15px;
+}
+
+/* =========================================
+   NEW SAFEBRIDGE DASHBOARD
+========================================= */
+
+/* Dashboard top bar */
+
+.dashboard-main {
+  min-width: 0;
+  padding: 28px;
+}
+
+.dashboard-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.dashboard-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background-color: var(--bg-panel);
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  padding: 0 12px;
+  max-width: 340px;
+  width: 100%;
+}
+
+.dashboard-search i {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.dashboard-search .bridge-select {
+  border: none;
+  background: transparent;
+  outline: none;
+  width: 100%;
+  max-width: none;
+}
+
+.dashboard-live-info {
+  text-align: right;
+}
+
+/* Bridge location */
+
+.bridge-location-small {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  margin-bottom: 14px;
+}
+
+.bridge-location-small i {
+  color: #ec4899;
+}
+
+#bridge-code {
+  opacity: 0.7;
+  margin-left: 5px;
+}
+
+/* Central bridge photograph */
+
+.bridge-showcase {
+  position: relative;
+  width: 100%;
+  max-width: 1100px;
+  height: 490px;
+  margin: 0 auto 26px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #202936, #11151d);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.2);
+}
+
+.bridge-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.bridge-showcase::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.12),
+    transparent 35%,
+    transparent 65%,
+    rgba(0, 0, 0, 0.3)
+  );
+  pointer-events: none;
+}
+
+/* Floating status boxes */
+
+.floating-status {
+  position: absolute;
+  z-index: 2;
+  width: 190px;
+  min-height: 105px;
+  padding: 15px;
+  border-radius: 12px;
+  background: rgba(10, 12, 17, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.floating-status:hover {
+  transform: translateY(-3px);
+  border-color: rgba(236, 72, 153, 0.6);
+}
+
+.floating-status-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.75);
+  margin-bottom: 13px;
+}
+
+.floating-status-heading i {
+  color: #ec4899;
+  font-size: 14px;
+}
+
+.floating-status-value {
+  font-size: 23px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+/* Four corner positions */
+
+.bridge-status-box {
+  top: 18px;
+  left: 18px;
+}
+
+.buzzer-status-box {
+  top: 18px;
+  right: 18px;
+}
+
+.water-status-box {
+  bottom: 18px;
+  left: 18px;
+}
+
+.barrier-status-box {
+  bottom: 18px;
+  right: 18px;
+}
+
+/* Status colours */
+
+.status-safe {
+  color: #34d399 !important;
+}
+
+.status-danger {
+  color: #f87171 !important;
+}
+
+.status-warning {
+  color: #fbbf24 !important;
+}
+
+.status-neutral {
+  color: #9ca3af !important;
+}
+
+.status-on {
+  color: #f87171 !important;
+}
+
+.status-off {
+  color: #34d399 !important;
+}
+
+/* Barrier details */
+
+.barrier-status-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.barrier-status-details div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.barrier-status-details span {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.barrier-status-details strong {
+  font-size: 12px;
+  color: #34d399;
+}
+
+/* Bridge name sign */
+
+.bridge-name-sign {
+  position: absolute;
+  z-index: 3;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 45%;
+  padding: 11px 28px;
+  background: rgba(10, 12, 17, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 5px;
+  color: #ffffff;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+}
+
+/* Water distance graph */
+
+.water-history-panel {
+  max-width: 1100px;
+  margin: 0 auto 20px;
+  padding: 22px;
+}
+
+.water-history-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 18px;
+}
+
+.water-history-heading .panel-title {
+  margin-bottom: 5px;
+}
+
+.water-history-heading p {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.chart-unit {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.chart-unit i {
+  color: #38bdf8;
+}
+
+.water-chart-container {
+  position: relative;
+  height: 310px;
+  width: 100%;
+}
+
+.dashboard-main #water-level-chart {
+  width: 100% !important;
+  height: 100% !important;
+  max-height: none;
+}
+
+/* =========================================
+   TABLET RESPONSIVENESS
+========================================= */
+
+@media (max-width: 900px) {
+  .dashboard-main {
+    padding: 20px;
+  }
+
+  .bridge-showcase {
+    height: 430px;
+  }
+
+  .floating-status {
+    width: 165px;
+    padding: 12px;
+  }
+
+  .floating-status-value {
+    font-size: 20px;
+  }
+}
+
+/* =========================================
+   GENERAL RESPONSIVENESS
+========================================= */
+
 @media (max-width: 768px) {
   .layout {
     flex-direction: column;
@@ -863,8 +1312,115 @@ body {
   }
 }
 
+/* =========================================
+   DASHBOARD MOBILE LAYOUT
+========================================= */
+
+@media (max-width: 600px) {
+  .dashboard-main {
+    padding: 14px;
+  }
+
+  .dashboard-topbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .dashboard-search {
+    max-width: 100%;
+  }
+
+  .dashboard-live-info {
+    text-align: left;
+  }
+
+  .bridge-showcase {
+    height: 420px;
+    border-radius: 12px;
+  }
+
+  .floating-status {
+    width: 42%;
+    min-height: 95px;
+    padding: 10px;
+  }
+
+  .bridge-status-box {
+    top: 10px;
+    left: 10px;
+  }
+
+  .buzzer-status-box {
+    top: 10px;
+    right: 10px;
+  }
+
+  .water-status-box {
+    bottom: 10px;
+    left: 10px;
+  }
+
+  .barrier-status-box {
+    bottom: 10px;
+    right: 10px;
+  }
+
+  .floating-status-heading {
+    font-size: 10px;
+    gap: 5px;
+  }
+
+  .floating-status-value {
+    font-size: 17px;
+  }
+
+  .barrier-status-details span,
+  .barrier-status-details strong {
+    font-size: 10px;
+  }
+
+  .bridge-name-sign {
+    bottom: 10px;
+    max-width: 35%;
+    padding: 8px 10px;
+    font-size: 10px;
+  }
+
+  .water-history-panel {
+    padding: 15px;
+  }
+
+  .water-history-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .water-chart-container {
+    height: 260px;
+  }
+}
+
 @media (max-width: 480px) {
   .stat-cards {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 380px) {
+  .bridge-showcase {
+    height: 390px;
+  }
+
+  .floating-status {
+    width: 43%;
+    padding: 8px;
+  }
+
+  .floating-status-value {
+    font-size: 15px;
+  }
+
+  .bridge-name-sign {
+    font-size: 9px;
   }
 }
