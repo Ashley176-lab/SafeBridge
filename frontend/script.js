@@ -18,7 +18,7 @@ if (!loggedInUser || !authToken) {
 // API CONFIGURATION
 // ======================================
 
-const API_BASE = "http://localhost:3000";
+const API_BASE = "https://safebridge-api.onrender.com";
 
 const authHeaders = {
   "Authorization": `Bearer ${authToken}`

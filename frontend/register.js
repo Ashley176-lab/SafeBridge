@@ -1,5 +1,5 @@
 
-const API_URL = "http://localhost:3000";
+const API_URL = "https://safebridge-api.onrender.com";
 
 const registerForm = document.getElementById("register-form");
 const registerError = document.getElementById("register-error");

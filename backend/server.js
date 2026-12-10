@@ -14,7 +14,9 @@ const PORT = process.env.PORT || 3000;
 // MIDDLEWARE
 // ======================================
 
-app.use(cors());
+app.use(cors({
+  origin: "https://safebridge-frontend.onrender.com"
+}));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
