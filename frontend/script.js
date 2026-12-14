@@ -1,3 +1,4 @@
+
 // ======================================
 // AUTHENTICATION
 // ======================================
@@ -369,14 +370,21 @@ function updateStatusCards(reading) {
 
 
   // SINGLE BARRIER STATUS
+  // true = CLOSED
+  // false = OPEN
 
-  const barrierOpen =
+  const barrierClosed =
     reading.barrier1_status === true ||
     reading.barrier1_status === 1 ||
     String(reading.barrier1_status).toLowerCase() === "true";
 
   barrierElement.textContent =
-    barrierOpen ? "OPEN" : "CLOSED";
+    barrierClosed ? "CLOSED" : "OPEN";
+
+  updateStatusClass(
+    barrierElement,
+    barrierClosed ? "status-danger" : "status-safe",
+  );
 
 
   // LAST UPDATED
