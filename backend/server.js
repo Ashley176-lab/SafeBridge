@@ -1,3 +1,4 @@
+
 require("dotenv").config();
 
 const express = require("express");
@@ -31,8 +32,6 @@ const pool = new Pool({
     rejectUnauthorized: false,
   },
 });
-
-const WEATHER_CACHE_DURATION_MS = 60 * 60 * 1000;
 
 // ======================================
 // AUTHENTICATION MIDDLEWARE
@@ -228,6 +227,7 @@ function buildDailyFromForecastList(list) {
 
 // ======================================
 // WEATHER ROUTE
+// Fetches weather directly from OpenWeatherMap.
 // ======================================
 
 app.get(
@@ -238,23 +238,7 @@ app.get(
     try {
       const bridgeId = req.params.id;
 
-      const cacheResult = await pool.query(
-        "SELECT data, fetched_at FROM weather_cache WHERE bridge_id = $1",
-        [bridgeId]
-      );
-
-      if (cacheResult.rows.length > 0) {
-        const cached = cacheResult.rows[0];
-
-        const age =
-          Date.now() - new Date(cached.fetched_at).getTime();
-
-        if (age < WEATHER_CACHE_DURATION_MS) {
-          console.log(`Using cached weather for bridge ${bridgeId}`);
-          return res.json(cached.data);
-        }
-      }
-
+      // Get bridge coordinates from Neon
       const bridgeResult = await pool.query(
         "SELECT latitude, longitude FROM bridges WHERE id = $1",
         [bridgeId]
@@ -274,6 +258,7 @@ app.get(
         });
       }
 
+      // Get OpenWeatherMap API key
       const apiKey = process.env.OPENWEATHER_API_KEY;
 
       if (!apiKey) {
@@ -282,12 +267,14 @@ app.get(
         });
       }
 
+      // OpenWeatherMap API URLs
       const currentUrl =
         `https://api.openweathermap.org/data/2.5/weather?lat=${latitude}&lon=${longitude}&appid=${apiKey}&units=metric`;
 
       const forecastUrl =
         `https://api.openweathermap.org/data/2.5/forecast?lat=${latitude}&lon=${longitude}&appid=${apiKey}&units=metric`;
 
+      // Fetch current weather and forecast
       const [currentResponse, forecastResponse] =
         await Promise.all([
           fetch(currentUrl),
@@ -303,6 +290,7 @@ app.get(
       const currentData = await currentResponse.json();
       const forecastData = await forecastResponse.json();
 
+      // Format weather data for the frontend
       const weatherData = {
         current: {
           temperature_2m: currentData.main.temp,
@@ -342,21 +330,15 @@ app.get(
         ),
       };
 
-      await pool.query(
-        `INSERT INTO weather_cache (bridge_id, data, fetched_at)
-         VALUES ($1, $2, NOW())
-         ON CONFLICT (bridge_id)
-         DO UPDATE SET data = $2, fetched_at = NOW()`,
-        [bridgeId, weatherData]
-      );
-
+      // Send weather data directly to the website
       console.log(`Fetched fresh weather for bridge ${bridgeId}`);
 
-      res.json(weatherData);
-    } catch (err) {
-      console.error(err);
+      return res.json(weatherData);
 
-      res.status(500).json({
+    } catch (err) {
+      console.error("Weather fetching error:", err);
+
+      return res.status(500).json({
         error: "Something went wrong fetching weather",
       });
     }
