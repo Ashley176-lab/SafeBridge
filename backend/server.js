@@ -1,4 +1,3 @@
-
 require("dotenv").config();
 
 const express = require("express");
@@ -17,6 +16,7 @@ const PORT = process.env.PORT || 3000;
 app.use(cors({
   origin: "https://safebridge-frontend.onrender.com"
 }));
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -118,9 +118,6 @@ app.get("/", (req, res) => {
 // BRIDGE ROUTES
 // ======================================
 
-// GET /api/bridges
-// Admin, staff and civilians
-
 app.get(
   "/api/bridges",
   authenticateToken,
@@ -141,8 +138,6 @@ app.get(
     }
   }
 );
-
-// GET /api/bridges/:id/readings
 
 app.get(
   "/api/bridges/:id/readings",
@@ -371,9 +366,6 @@ app.get(
 // ADMIN BRIDGE MANAGEMENT
 // ======================================
 
-// POST /api/bridges
-// Admin only
-
 app.post(
   "/api/bridges",
   authenticateToken,
@@ -428,9 +420,6 @@ app.post(
   }
 );
 
-// GET /api/bridges/all
-// Admin only
-
 app.get(
   "/api/bridges/all",
   authenticateToken,
@@ -451,9 +440,6 @@ app.get(
     }
   }
 );
-
-// DELETE /api/bridges/:id
-// Admin only
 
 app.delete(
   "/api/bridges/:id",
@@ -493,9 +479,12 @@ app.delete(
 // ======================================
 
 // POST /api/readings
-// Temporarily public for ESP32/Wokwi simulation.
+// Public route for ESP32/Wokwi simulation.
 
 app.post("/api/readings", async (req, res) => {
+  console.log("\n========== ESP32 READING REQUEST RECEIVED ==========");
+  console.log("Request body:", req.body);
+
   try {
     const body = req.body || {};
 
@@ -508,14 +497,51 @@ app.post("/api/readings", async (req, res) => {
       buzzer_status,
     } = body;
 
+    const numericBridgeId = Number(bridge_id);
+    const numericWaterLevel = Number(water_level_cm);
+
+    const numericVibration =
+      vibration_g === undefined || vibration_g === null
+        ? null
+        : Number(vibration_g);
+
     if (
-      bridge_id === undefined ||
-      water_level_cm === undefined
+      !Number.isInteger(numericBridgeId) ||
+      numericBridgeId <= 0 ||
+      water_level_cm === undefined ||
+      water_level_cm === null ||
+      !Number.isFinite(numericWaterLevel) ||
+      numericWaterLevel < 0
     ) {
+      console.log("Rejected reading: invalid bridge_id or water_level_cm.");
+
       return res.status(400).json({
-        error: "Bridge ID and water level are required.",
+        error: "A valid bridge ID and water level are required.",
       });
     }
+
+    if (
+      numericVibration !== null &&
+      (!Number.isFinite(numericVibration) || numericVibration < 0)
+    ) {
+      return res.status(400).json({
+        error: "Vibration must be a valid non-negative number.",
+      });
+    }
+
+    const statusesAreBoolean = [
+      barrier1_status,
+      barrier2_status,
+      buzzer_status,
+    ].every((value) => typeof value === "boolean");
+
+    if (!statusesAreBoolean) {
+      return res.status(400).json({
+        error: "Barrier and buzzer statuses must be true or false.",
+      });
+    }
+
+    console.log("Attempting to insert reading into Neon...");
 
     const result = await pool.query(
       `INSERT INTO readings
@@ -524,72 +550,97 @@ app.post("/api/readings", async (req, res) => {
        VALUES ($1, $2, $3, $4, $5, $6)
        RETURNING *`,
       [
-        bridge_id,
-        water_level_cm,
-        vibration_g ?? null,
-        barrier1_status ?? false,
-        barrier2_status ?? false,
-        buzzer_status ?? false,
+        numericBridgeId,
+        numericWaterLevel,
+        numericVibration,
+        barrier1_status,
+        barrier2_status,
+        buzzer_status,
       ]
     );
+
+    console.log("Reading successfully inserted into Neon!");
+    console.log("Saved reading:", result.rows[0]);
+    console.log("Checking bridge thresholds...");
 
     const bridgeResult = await pool.query(
       `SELECT warning_threshold_cm, danger_threshold_cm,
               vibration_threshold_g
        FROM bridges WHERE id = $1`,
-      [bridge_id]
+      [numericBridgeId]
     );
 
-    const thresholds = bridgeResult.rows[0];
+    if (bridgeResult.rows.length === 0) {
+      console.log("Warning: reading saved, but bridge thresholds were not found.");
+    } else {
+      const thresholds = bridgeResult.rows[0];
 
-    if (thresholds) {
-      if (water_level_cm <= thresholds.danger_threshold_cm) {
+      if (numericWaterLevel <= Number(thresholds.danger_threshold_cm)) {
+        console.log("Danger water-level threshold crossed. Creating alert...");
+
         await pool.query(
           `INSERT INTO alerts (bridge_id, alert_type, severity, value, message)
            VALUES ($1, 'water_level', 'danger', $2, $3)`,
           [
-            bridge_id,
-            water_level_cm,
-            `Water level reached ${water_level_cm}cm — DANGER`,
+            numericBridgeId,
+            numericWaterLevel,
+            `Water level reached ${numericWaterLevel}cm — DANGER`,
           ]
         );
+
+        console.log("Danger alert created.");
       } else if (
-        water_level_cm <= thresholds.warning_threshold_cm
+        numericWaterLevel <= Number(thresholds.warning_threshold_cm)
       ) {
+        console.log("Warning water-level threshold crossed. Creating alert...");
+
         await pool.query(
           `INSERT INTO alerts (bridge_id, alert_type, severity, value, message)
            VALUES ($1, 'water_level', 'warning', $2, $3)`,
           [
-            bridge_id,
-            water_level_cm,
-            `Water level reached ${water_level_cm}cm — WARNING`,
+            numericBridgeId,
+            numericWaterLevel,
+            `Water level reached ${numericWaterLevel}cm — WARNING`,
           ]
         );
+
+        console.log("Warning alert created.");
       }
 
       if (
-        vibration_g !== undefined &&
-        vibration_g !== null &&
-        vibration_g >= thresholds.vibration_threshold_g
+        numericVibration !== null &&
+        numericVibration >= Number(thresholds.vibration_threshold_g)
       ) {
+        console.log("Vibration threshold crossed. Creating alert...");
+
         await pool.query(
           `INSERT INTO alerts (bridge_id, alert_type, severity, value, message)
            VALUES ($1, 'vibration', 'warning', $2, $3)`,
           [
-            bridge_id,
-            vibration_g,
-            `Elevated vibration detected: ${vibration_g}g`,
+            numericBridgeId,
+            numericVibration,
+            `Elevated vibration detected: ${numericVibration}g`,
           ]
         );
+
+        console.log("Vibration alert created.");
       }
     }
 
-    res.status(201).json(result.rows[0]);
-  } catch (err) {
-    console.error(err);
+    console.log("ESP32 reading processed successfully.");
+    console.log("====================================================\n");
 
-    res.status(500).json({
-      error: "Something went wrong saving the reading",
+    return res.status(201).json({
+      message: "Reading saved successfully.",
+      reading: result.rows[0],
+    });
+
+  } catch (err) {
+    console.error("ESP32 READING ERROR:", err);
+    console.log("====================================================\n");
+
+    return res.status(500).json({
+      error: "Something went wrong saving the reading.",
     });
   }
 });
@@ -597,8 +648,6 @@ app.post("/api/readings", async (req, res) => {
 // ======================================
 // ALERTS
 // ======================================
-
-// GET /api/alerts
 
 app.get(
   "/api/alerts",
@@ -629,9 +678,6 @@ app.get(
 // ======================================
 // USER REGISTRATION
 // ======================================
-
-// POST /api/register
-// Public registration: civilian accounts only.
 
 app.post("/api/register", async (req, res) => {
   try {
@@ -688,6 +734,7 @@ app.post("/api/register", async (req, res) => {
       message: "Account created successfully.",
       user: result.rows[0],
     });
+
   } catch (err) {
     console.error("Registration error:", err);
 
@@ -706,9 +753,6 @@ app.post("/api/register", async (req, res) => {
 // ======================================
 // ADMIN USER MANAGEMENT
 // ======================================
-
-// POST /api/users
-// Admin only
 
 app.post(
   "/api/users",
@@ -769,6 +813,7 @@ app.post(
       );
 
       res.status(201).json(result.rows[0]);
+
     } catch (err) {
       console.error(err);
 
@@ -784,9 +829,6 @@ app.post(
     }
   }
 );
-
-// GET /api/users
-// Admin only
 
 app.get(
   "/api/users",
@@ -809,9 +851,6 @@ app.get(
     }
   }
 );
-
-// DELETE /api/users/:id
-// Admin only
 
 app.delete(
   "/api/users/:id",
@@ -850,9 +889,6 @@ app.delete(
 // ======================================
 // LOGIN
 // ======================================
-
-// POST /api/login
-// Public route
 
 app.post("/api/login", async (req, res) => {
   try {
@@ -921,6 +957,7 @@ app.post("/api/login", async (req, res) => {
         role: user.role,
       },
     });
+
   } catch (err) {
     console.error("Login error:", err);
 
