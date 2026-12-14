@@ -5,6 +5,7 @@ const { Pool } = require("pg");
 const bcrypt = require("bcrypt");
 const cors = require("cors");
 const jwt = require("jsonwebtoken");
+const mqtt = require("mqtt");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -475,19 +476,12 @@ app.delete(
 );
 
 // ======================================
-// SENSOR READINGS
+// SENSOR READINGS (shared logic)
+// Used by both the HTTP route and the MQTT subscriber.
 // ======================================
 
-// POST /api/readings
-// Public route for ESP32/Wokwi simulation.
-
-app.post("/api/readings", async (req, res) => {
-  console.log("\n========== ESP32 READING REQUEST RECEIVED ==========");
-  console.log("Request body:", req.body);
-
+async function processReading(body) {
   try {
-    const body = req.body || {};
-
     const {
       bridge_id,
       water_level_cm,
@@ -495,7 +489,7 @@ app.post("/api/readings", async (req, res) => {
       barrier1_status,
       barrier2_status,
       buzzer_status,
-    } = body;
+    } = body || {};
 
     const numericBridgeId = Number(bridge_id);
     const numericWaterLevel = Number(water_level_cm);
@@ -515,18 +509,20 @@ app.post("/api/readings", async (req, res) => {
     ) {
       console.log("Rejected reading: invalid bridge_id or water_level_cm.");
 
-      return res.status(400).json({
-        error: "A valid bridge ID and water level are required.",
-      });
+      return {
+        status: 400,
+        body: { error: "A valid bridge ID and water level are required." },
+      };
     }
 
     if (
       numericVibration !== null &&
       (!Number.isFinite(numericVibration) || numericVibration < 0)
     ) {
-      return res.status(400).json({
-        error: "Vibration must be a valid non-negative number.",
-      });
+      return {
+        status: 400,
+        body: { error: "Vibration must be a valid non-negative number." },
+      };
     }
 
     const statusesAreBoolean = [
@@ -536,9 +532,10 @@ app.post("/api/readings", async (req, res) => {
     ].every((value) => typeof value === "boolean");
 
     if (!statusesAreBoolean) {
-      return res.status(400).json({
-        error: "Barrier and buzzer statuses must be true or false.",
-      });
+      return {
+        status: 400,
+        body: { error: "Barrier and buzzer statuses must be true or false." },
+      };
     }
 
     console.log("Attempting to insert reading into Neon...");
@@ -627,22 +624,37 @@ app.post("/api/readings", async (req, res) => {
       }
     }
 
-    console.log("ESP32 reading processed successfully.");
-    console.log("====================================================\n");
+    console.log("Reading processed successfully.");
 
-    return res.status(201).json({
-      message: "Reading saved successfully.",
-      reading: result.rows[0],
-    });
-
+    return {
+      status: 201,
+      body: {
+        message: "Reading saved successfully.",
+        reading: result.rows[0],
+      },
+    };
   } catch (err) {
-    console.error("ESP32 READING ERROR:", err);
-    console.log("====================================================\n");
+    console.error("READING ERROR:", err);
 
-    return res.status(500).json({
-      error: "Something went wrong saving the reading.",
-    });
+    return {
+      status: 500,
+      body: { error: "Something went wrong saving the reading." },
+    };
   }
+}
+
+// POST /api/readings
+// Still available for Postman / curl testing.
+
+app.post("/api/readings", async (req, res) => {
+  console.log("\n========== READING RECEIVED OVER HTTP ==========");
+  console.log("Request body:", req.body);
+
+  const out = await processReading(req.body);
+
+  console.log("================================================\n");
+
+  return res.status(out.status).json(out.body);
 });
 
 // ======================================
@@ -965,6 +977,51 @@ app.post("/api/login", async (req, res) => {
       error: "Something went wrong logging in",
     });
   }
+});
+
+// ======================================
+// MQTT SUBSCRIBER (ESP32 readings)
+// ======================================
+
+// Must match MQTT_TOPIC in the ESP32 sketch exactly.
+const MQTT_TOPIC =
+  process.env.MQTT_TOPIC || "safebridge-ashley-12/readings";
+
+const mqttClient = mqtt.connect("mqtt://broker.hivemq.com:1883");
+
+mqttClient.on("connect", () => {
+  console.log("MQTT connected to broker");
+
+  mqttClient.subscribe(MQTT_TOPIC, (err) => {
+    if (err) {
+      console.error("MQTT subscribe error:", err);
+    } else {
+      console.log("Subscribed to topic:", MQTT_TOPIC);
+    }
+  });
+});
+
+mqttClient.on("message", async (topic, message) => {
+  console.log("\n========== MQTT MESSAGE RECEIVED ==========");
+  console.log("Topic:", topic);
+
+  try {
+    const data = JSON.parse(message.toString());
+
+    console.log("Payload:", data);
+
+    const out = await processReading(data);
+
+    console.log("MQTT reading processed. Status:", out.status);
+  } catch (err) {
+    console.error("MQTT message error:", err.message);
+  }
+
+  console.log("===========================================\n");
+});
+
+mqttClient.on("error", (err) => {
+  console.error("MQTT error:", err.message);
 });
 
 // ======================================
