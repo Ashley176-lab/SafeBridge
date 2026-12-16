@@ -1,4 +1,3 @@
-
 require("dotenv").config();
 
 const express = require("express");
@@ -458,6 +457,81 @@ app.delete(
 );
 
 // ======================================
+// SMS ALERTS (Twilio)
+// Sends one text when the bridge status changes.
+// ======================================
+
+async function sendSms(message) {
+  const sid = process.env.TWILIO_ACCOUNT_SID;
+  const token = process.env.TWILIO_AUTH_TOKEN;
+  const from = process.env.TWILIO_FROM;
+
+  // Comma-separated list, e.g. +27821234567,+27831234567
+  const recipients = (process.env.ALERT_PHONES || "")
+    .split(",")
+    .map((n) => n.trim())
+    .filter(Boolean);
+
+  if (!sid || !token || !from || recipients.length === 0) {
+    console.log("SMS not configured. Would have sent:", message);
+    return;
+  }
+
+  for (const to of recipients) {
+    try {
+      const res = await fetch(
+        `https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`,
+        {
+          method: "POST",
+          headers: {
+            Authorization:
+              "Basic " + Buffer.from(`${sid}:${token}`).toString("base64"),
+            "Content-Type": "application/x-www-form-urlencoded",
+          },
+          body: new URLSearchParams({ To: to, From: from, Body: message }),
+        }
+      );
+
+      const data = await res.json();
+
+      if (res.ok) {
+        console.log("SMS sent to", to, "-", data.status);
+      } else {
+        console.error("SMS failed for", to, "-", data.code, data.message);
+      }
+    } catch (err) {
+      console.error("SMS error:", err.message);
+    }
+  }
+}
+
+function getStatus(level, barrierClosed, thresholds) {
+  if (barrierClosed) return "critical";
+  if (level <= Number(thresholds.warning_threshold_cm)) return "warning";
+  return "safe";
+}
+
+async function notifyStatusChange(bridge, level, previousStatus, currentStatus) {
+  if (previousStatus === currentStatus) return;
+
+  const place = bridge.location ? ` (${bridge.location})` : "";
+
+  if (currentStatus === "warning" && previousStatus === "safe") {
+    await sendSms(
+      `SafeBridge WARNING: water is rising at ${bridge.name}${place}. The bridge may close soon. Avoid crossing if you can.`
+    );
+  } else if (currentStatus === "critical") {
+    await sendSms(
+      `SafeBridge ALERT: ${bridge.name}${place} has been CLOSED due to flooding. Water level is ${level}cm. Do not cross.`
+    );
+  } else if (currentStatus === "safe") {
+    await sendSms(
+      `SafeBridge UPDATE: ${bridge.name}${place} is back to normal and OPEN. It is safe to cross.`
+    );
+  }
+}
+
+// ======================================
 // SENSOR READINGS (shared logic)
 // Used by both the HTTP route and the MQTT subscriber.
 // ======================================
@@ -520,6 +594,17 @@ async function processReading(body) {
       };
     }
 
+    // Last saved reading, used to detect a status change
+    const previousResult = await pool.query(
+      `SELECT water_level_cm, barrier1_status FROM readings
+       WHERE bridge_id = $1
+       ORDER BY timestamp DESC
+       LIMIT 1`,
+      [numericBridgeId]
+    );
+
+    const previousReading = previousResult.rows[0] || null;
+
     console.log("Attempting to insert reading into Neon...");
 
     const result = await pool.query(
@@ -543,7 +628,7 @@ async function processReading(body) {
     console.log("Checking bridge thresholds...");
 
     const bridgeResult = await pool.query(
-      `SELECT warning_threshold_cm, danger_threshold_cm,
+      `SELECT name, location, warning_threshold_cm, danger_threshold_cm,
               vibration_threshold_g
        FROM bridges WHERE id = $1`,
       [numericBridgeId]
@@ -554,6 +639,29 @@ async function processReading(body) {
     } else {
       const thresholds = bridgeResult.rows[0];
 
+      // SMS: only when the status changes
+      const previousStatus = previousReading
+        ? getStatus(
+            Number(previousReading.water_level_cm),
+            previousReading.barrier1_status,
+            thresholds
+          )
+        : "safe";
+
+      const currentStatus = getStatus(
+        numericWaterLevel,
+        barrier1_status,
+        thresholds
+      );
+
+      await notifyStatusChange(
+        thresholds,
+        numericWaterLevel,
+        previousStatus,
+        currentStatus
+      );
+
+      // Alerts table
       if (numericWaterLevel <= Number(thresholds.danger_threshold_cm)) {
         console.log("Danger water-level threshold crossed. Creating alert...");
 
