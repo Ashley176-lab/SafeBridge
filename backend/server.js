@@ -458,14 +458,22 @@ app.delete(
 
 // ======================================
 // SMS ALERTS (Africa's Talking)
-// Sends one text when the bridge status changes.
+// Sends one detailed text when the bridge status changes.
 // ======================================
 
-// Sandbox by default. If this address does not work, set AT_API_URL
-// on Render to https://api.africastalking.com/version1/messaging
+// Sandbox by default. For a live account, set AT_API_URL on Render to
+// https://api.africastalking.com/version1/messaging
 const AT_API_URL =
   process.env.AT_API_URL ||
   "https://api.sandbox.africastalking.com/version1/messaging";
+
+function timeNow() {
+  return new Date().toLocaleTimeString("en-ZA", {
+    timeZone: "Africa/Johannesburg",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
 
 async function sendSms(message) {
   const username = process.env.AT_USERNAME;
@@ -481,6 +489,9 @@ async function sendSms(message) {
     console.log("SMS not configured. Would have sent:", message);
     return;
   }
+
+  console.log("Sending SMS to:", recipients.join(", "));
+  console.log("Message text:", message);
 
   try {
     const res = await fetch(AT_API_URL, {
@@ -500,7 +511,7 @@ async function sendSms(message) {
     const text = await res.text();
 
     if (res.ok) {
-      console.log("SMS sent to", recipients.join(", "), "-", text);
+      console.log("SMS provider reply:", text);
     } else {
       console.error("SMS failed:", res.status, text);
     }
@@ -519,18 +530,19 @@ async function notifyStatusChange(bridge, level, previousStatus, currentStatus) 
   if (previousStatus === currentStatus) return;
 
   const place = bridge.location ? ` (${bridge.location})` : "";
+  const time = timeNow();
 
   if (currentStatus === "warning" && previousStatus === "safe") {
     await sendSms(
-      `SafeBridge WARNING: water is rising at ${bridge.name}${place}. The bridge may close soon. Avoid crossing if you can.`
+      `SafeBridge WARNING [${time}]: Water is rising at ${bridge.name}${place}. Level: ${level}cm. The bridge may close soon. Avoid crossing if you can.`
     );
   } else if (currentStatus === "critical") {
     await sendSms(
-      `SafeBridge ALERT: ${bridge.name}${place} has been CLOSED due to flooding. Water level is ${level}cm. Do not cross.`
+      `SafeBridge ALERT [${time}]: ${bridge.name}${place} is CLOSED due to flooding. Level: ${level}cm. Do not cross.`
     );
   } else if (currentStatus === "safe") {
     await sendSms(
-      `SafeBridge UPDATE: ${bridge.name}${place} is back to normal and OPEN. It is safe to cross.`
+      `SafeBridge UPDATE [${time}]: ${bridge.name}${place} is back to normal and OPEN. Level: ${level}cm. Safe to cross.`
     );
   }
 }
@@ -657,6 +669,8 @@ async function processReading(body) {
         barrier1_status,
         thresholds
       );
+
+      console.log("Status:", previousStatus, "->", currentStatus);
 
       await notifyStatusChange(
         thresholds,
