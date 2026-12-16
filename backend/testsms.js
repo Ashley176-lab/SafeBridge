@@ -1,34 +1,25 @@
 require("dotenv").config();
 
 async function main() {
-  const sid = process.env.TWILIO_ACCOUNT_SID;
-  const token = process.env.TWILIO_AUTH_TOKEN;
-
-  const body = new URLSearchParams({
-    To: process.env.TEST_PHONE,
-    From: process.env.TWILIO_FROM,
-    Body: "SafeBridge test message",
-  });
-
   const res = await fetch(
-    `https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`,
+    "https://api.sandbox.africastalking.com/version1/messaging",
     {
       method: "POST",
       headers: {
-        Authorization:
-          "Basic " + Buffer.from(`${sid}:${token}`).toString("base64"),
+        apiKey: process.env.AT_API_KEY,
+        Accept: "application/json",
         "Content-Type": "application/x-www-form-urlencoded",
       },
-      body,
+      body: new URLSearchParams({
+        username: process.env.AT_USERNAME,
+        to: process.env.TEST_PHONE,
+        message: "SafeBridge test message",
+      }),
     }
   );
 
   console.log("Status:", res.status);
-
-  const data = await res.json();
-  console.log("Message status:", data.status);
-  console.log("Error code:", data.code);
-  console.log("Error message:", data.message);
+  console.log(await res.text());
 }
 
 main();

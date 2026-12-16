@@ -457,14 +457,19 @@ app.delete(
 );
 
 // ======================================
-// SMS ALERTS (Twilio)
+// SMS ALERTS (Africa's Talking)
 // Sends one text when the bridge status changes.
 // ======================================
 
+// Sandbox by default. If this address does not work, set AT_API_URL
+// on Render to https://api.africastalking.com/version1/messaging
+const AT_API_URL =
+  process.env.AT_API_URL ||
+  "https://api.sandbox.africastalking.com/version1/messaging";
+
 async function sendSms(message) {
-  const sid = process.env.TWILIO_ACCOUNT_SID;
-  const token = process.env.TWILIO_AUTH_TOKEN;
-  const from = process.env.TWILIO_FROM;
+  const username = process.env.AT_USERNAME;
+  const apiKey = process.env.AT_API_KEY;
 
   // Comma-separated list, e.g. +27821234567,+27831234567
   const recipients = (process.env.ALERT_PHONES || "")
@@ -472,36 +477,35 @@ async function sendSms(message) {
     .map((n) => n.trim())
     .filter(Boolean);
 
-  if (!sid || !token || !from || recipients.length === 0) {
+  if (!username || !apiKey || recipients.length === 0) {
     console.log("SMS not configured. Would have sent:", message);
     return;
   }
 
-  for (const to of recipients) {
-    try {
-      const res = await fetch(
-        `https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`,
-        {
-          method: "POST",
-          headers: {
-            Authorization:
-              "Basic " + Buffer.from(`${sid}:${token}`).toString("base64"),
-            "Content-Type": "application/x-www-form-urlencoded",
-          },
-          body: new URLSearchParams({ To: to, From: from, Body: message }),
-        }
-      );
+  try {
+    const res = await fetch(AT_API_URL, {
+      method: "POST",
+      headers: {
+        apiKey: apiKey,
+        Accept: "application/json",
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: new URLSearchParams({
+        username: username,
+        to: recipients.join(","),
+        message: message,
+      }),
+    });
 
-      const data = await res.json();
+    const text = await res.text();
 
-      if (res.ok) {
-        console.log("SMS sent to", to, "-", data.status);
-      } else {
-        console.error("SMS failed for", to, "-", data.code, data.message);
-      }
-    } catch (err) {
-      console.error("SMS error:", err.message);
+    if (res.ok) {
+      console.log("SMS sent to", recipients.join(", "), "-", text);
+    } else {
+      console.error("SMS failed:", res.status, text);
     }
+  } catch (err) {
+    console.error("SMS error:", err.message);
   }
 }
 
