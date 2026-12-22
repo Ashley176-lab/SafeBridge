@@ -62,25 +62,25 @@ The SafeBridge website is hosted on Render.
 
 Users can log in to access the system.
 
-![Login Screen](images/Login.png)
+![Login Screen](images/Login%20screen.jpeg)
 
 ### Dashboard
 
 The dashboard displays bridge monitoring information and allows users to view the available system information.
 
-![Dashboard Screen](images/dashboard%20screen.png)
+![Dashboard Screen](images/dashboard%20screen.jpeg)
 
 ### Monitoring Graph
 
 The graph forms part of the dashboard and provides a visual representation of the monitoring readings.
 
-![Graph Screen](images/graph%20screen.png)
+![Graph Screen](images/graph%20screen.jpeg)
 
 ### SMS Notifications
 
 The system sends SMS notifications when the bridge monitoring status changes.
 
-![SMS Screen](images/sms%20screen.png)
+![SMS Screen](images/sms%20screen.jpeg)
 
 ## 6. ESP32 Hardware Simulation
 
@@ -104,13 +104,13 @@ The simulation uses an ESP32 and an ultrasonic sensor to measure the distance be
 
 When the measured distance is within the safe range, the green LED indicates that conditions are safe.
 
-![Safe Wokwi Condition](images/safe_wokwi.png)
+![Safe Wokwi Condition](images/safe_wokwi.jpeg)
 
 ### Critical Condition
 
 When the measured distance reaches the critical threshold, the red LED and buzzer are activated. A countdown begins before the servo motor closes the bridge barrier.
 
-![Danger Wokwi Condition](images/danger_wokwi.png)
+![Danger Wokwi Condition](images/danger_wokwi.jpeg)
 
 ### Monitoring Conditions
 
