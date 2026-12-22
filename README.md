@@ -1,7 +1,7 @@
 # SafeBridge – IoT Bridge Monitoring and Early Warning System
 
 ## 1. Project Overview
-This project originally started as a group project developed as part of my Internet of Things qualification at Durban University of Technology. The original project focused on developing an IoT-enabled bridge monitoring system for real-time flood detection and early warning designed to monitor water levels around bridges and provide early warnings when potentially dangerous conditions are detected.
+This project originally started as a group project developed as part of my Internet of Things qualification at Durban University of Technology. The original project focused on developing an IoT-enabled bridge monitoring system for real-time flood detection and early warning to monitor water levels around bridges and provide early warnings when potentially dangerous conditions are detected.
 
 After the group project, I continued working on my own version of the system independently. I developed and improved the website, expanded its functionality to include public access, connected the frontend to the backend and database, implemented MQTT communication and developed an ESP32 simulation using Wokwi.
 
