@@ -2,7 +2,7 @@
 
 ## 1. Project Overview
 
-SafeBridge is an IoT-based bridge monitoring and early warning system designed to monitor water levels around bridges and help provide early warnings when potentially dangerous conditions are detected.
+SafeBridge is an IoT-based bridge monitoring and early warning system designed to monitor water levels around bridges and provide early warnings when potentially dangerous conditions are detected.
 
 The system uses an ESP32 to collect sensor readings. These readings are sent to the backend, processed and stored in a database. Users can access the website to view bridge monitoring information and receive SMS notifications when conditions change.
 
@@ -27,13 +27,13 @@ The project includes a web application, backend API, database and an ESP32 hardw
 | Frontend | HTML, CSS, JavaScript |
 | Backend | Node.js, Express.js |
 | Database | Neon PostgreSQL |
-| Hardware simulation | ESP32, Wokwi |
-| Sensor | Ultrasonic sensor |
-| MQTT communication | HiveMQ |
+| Hardware Simulation | ESP32, Wokwi |
+| Sensor | Ultrasonic Sensor |
+| MQTT Communication | HiveMQ |
 | Authentication | JWT and bcrypt |
-| SMS notifications | Africa's Talking Sandbox |
+| SMS Notifications | Africa's Talking Sandbox |
 | Hosting | Render |
-| API testing | Thunder Client |
+| API Testing | Thunder Client |
 
 ## 4. System Architecture
 
@@ -62,25 +62,25 @@ The SafeBridge website is hosted on Render.
 
 Users can log in to access the system.
 
-![SafeBridge Login Screen](images/login-screen.png)
+![Login Screen](images/Login.png)
 
 ### Dashboard
 
 The dashboard displays bridge monitoring information and allows users to view the available system information.
 
-![SafeBridge Dashboard](images/dashboard-screen.png)
+![Dashboard Screen](images/dashboard%20screen.png)
 
 ### Monitoring Graph
 
 The graph forms part of the dashboard and provides a visual representation of the monitoring readings.
 
-![SafeBridge Monitoring Graph](images/graph-screen.png)
+![Graph Screen](images/graph%20screen.png)
 
 ### SMS Notifications
 
 The system sends SMS notifications when the bridge monitoring status changes.
 
-![SafeBridge SMS Screen](images/sms-screen.png)
+![SMS Screen](images/sms%20screen.png)
 
 ## 6. ESP32 Hardware Simulation
 
@@ -102,15 +102,15 @@ The simulation uses an ESP32 and an ultrasonic sensor to measure the distance be
 
 ### Safe Condition
 
-When the water level is within the safe range, the green LED indicates that conditions are safe.
+When the measured distance is within the safe range, the green LED indicates that conditions are safe.
 
-![SafeBridge Safe Condition](images/safe_wokwi.png)
+![Safe Wokwi Condition](images/safe_wokwi.png)
 
 ### Critical Condition
 
 When the measured distance reaches the critical threshold, the red LED and buzzer are activated. A countdown begins before the servo motor closes the bridge barrier.
 
-![SafeBridge Critical Condition](images/danger_wokwi.png)
+![Danger Wokwi Condition](images/danger_wokwi.png)
 
 ### Monitoring Conditions
 
@@ -177,7 +177,7 @@ The system was tested to check that the different components work correctly.
 | Database | Checked that user details, bridges, readings and alerts were stored correctly. |
 | MQTT | Tested communication between the ESP32 simulation and backend. |
 | SMS | Tested notification functionality using Africa's Talking Sandbox. |
-| Hardware simulation | Tested safe, warning and critical conditions using Wokwi. |
+| Hardware Simulation | Tested safe, warning and critical conditions using Wokwi. |
 
 ## 12. Deployment
 
