@@ -2,189 +2,207 @@
 
 ## 1. Project Overview
 
-**SafeBridge** is an IoT-based bridge monitoring and early warning system designed to monitor bridge conditions and provide alerts when potentially dangerous conditions are detected.
+SafeBridge is an IoT-based bridge monitoring and early warning system designed to monitor water levels around bridges and help provide early warnings when potentially dangerous conditions are detected.
 
-The system uses an ESP32 simulation to monitor the distance between a sensor and the water surface. It communicates with a cloud-based backend, which processes sensor readings, stores information and supports the website's monitoring features.
+The system uses an ESP32 to collect sensor readings. These readings are sent to the backend, processed and stored in a database. Users can access the website to view bridge monitoring information and receive SMS notifications when conditions change.
 
-This repository contains the individual development of the SafeBridge website and its integration with the Wokwi hardware simulation.
+The project includes a web application, backend API, database and an ESP32 hardware simulation.
 
 ## 2. Main Features
 
-- **Real-time bridge monitoring** using sensor readings.
-- **Condition detection** to identify safe, warning and critical conditions.
-- **Automatic barrier control** through the hardware simulation.
-- **Monitoring dashboard** for viewing bridge information and sensor data.
-- **User registration and login** for citizens.
-- **Role-based access** for administrators, municipal employees and citizens.
-- **Bridge management** by administrators.
-- **Employee account management** by administrators.
-- **SMS notifications** when monitoring conditions change.
-- **Weather information** for registered bridge locations.
+- Real-time bridge monitoring.
+- Monitoring of water levels using an ultrasonic sensor.
+- Dashboard displaying bridge information and monitoring data.
+- Graphs for viewing monitoring readings.
+- SMS notifications when bridge conditions change.
+- User registration and login.
+- Different access levels for administrators, municipal employees and citizens.
+- Weather information for registered bridge locations.
+- ESP32 hardware simulation using Wokwi.
 
 ## 3. Technologies Used
 
 | Component | Technology |
-|:---|:---|
-| Hardware simulation | Wokwi, ESP32 |
+|---|---|
 | Frontend | HTML, CSS, JavaScript |
 | Backend | Node.js, Express.js |
 | Database | Neon PostgreSQL |
-| Communication | MQTT, HiveMQ |
-| Hosting | Render |
+| Hardware simulation | ESP32, Wokwi |
+| Sensor | Ultrasonic sensor |
+| MQTT communication | HiveMQ |
+| Authentication | JWT and bcrypt |
 | SMS notifications | Africa's Talking Sandbox |
-| Authentication | JWT, bcrypt |
+| Hosting | Render |
 | API testing | Thunder Client |
 
 ## 4. System Architecture
 
-The SafeBridge system consists of an ESP32 hardware simulation, an MQTT broker, a backend server, a database and a website.
-
-The ESP32 publishes sensor readings to the HiveMQ MQTT broker. The backend subscribes to the MQTT topic, receives and processes the readings, and stores the relevant information in the Neon PostgreSQL database.
-
-The website communicates with the backend through HTTP API requests. The backend also handles SMS notifications when bridge conditions change.
+The system consists of the ESP32 simulation, MQTT communication, backend API, PostgreSQL database and website.
 
 ```mermaid
 flowchart TD
-    A[ESP32 - Wokwi Simulation] -->|Sensor readings| B[HiveMQ MQTT Broker]
-    B -->|MQTT subscription| C[Node.js Backend - Render]
-    D[SafeBridge Website - Render] <-->|HTTP API requests| C
-    C <-->|Store and retrieve data| E[Neon PostgreSQL Database]
-    C -->|SMS notifications| F[Africa's Talking Sandbox]
+    A[ESP32 and Ultrasonic Sensor] --> B[HiveMQ MQTT Broker]
+    B --> C[Node.js Backend API]
+    C --> D[Neon PostgreSQL Database]
+    C --> E[SMS Notifications]
+    D --> F[SafeBridge Website]
+    C --> F
+    F --> G[Administrator]
+    F --> H[Municipal Employee]
+    F --> I[Citizen]
 ```
 
-## 5. User Roles
+## 5. Live Website
 
-SafeBridge supports three types of users:
+The SafeBridge website is hosted on Render.
 
-| User Role | Description |
-|:---|:---|
-| **Administrator** | Can view the dashboard, add and delete bridges, and manage municipal employee accounts. |
-| **Municipal Employee** | Can log in and view the monitoring dashboard. |
-| **Citizen** | Can register an account, log in, view the dashboard and receive SMS notifications. |
+**Website:** https://safebridge-frontend.onrender.com/login.html
 
-**Account management:**
+### Login Screen
 
-- Citizens can register their own accounts.
-- Municipal employee accounts are created by the administrator.
-- Administrators can manage bridge information and municipal employee accounts.
+Users can log in to access the system.
 
-## 6. Hardware Simulation
+![SafeBridge Login Screen](images/login-screen.png)
 
-The ESP32 hardware was simulated using **Wokwi**.
+### Dashboard
 
-The simulation uses the following components:
+The dashboard displays bridge monitoring information and allows users to view the available system information.
 
-- ESP32 microcontroller.
-- Ultrasonic sensor to measure the distance between the sensor and the water surface.
-- Servo motor to simulate a bridge barrier.
-- Buzzer for audio alerts.
-- Red LED to indicate critical conditions.
-- Green LED to indicate safe conditions.
-- OLED display to show system messages.
+![SafeBridge Dashboard](images/dashboard-screen.png)
+
+### Monitoring Graph
+
+The graph forms part of the dashboard and provides a visual representation of the monitoring readings.
+
+![SafeBridge Monitoring Graph](images/graph-screen.png)
+
+### SMS Notifications
+
+The system sends SMS notifications when the bridge monitoring status changes.
+
+![SafeBridge SMS Screen](images/sms-screen.png)
+
+## 6. ESP32 Hardware Simulation
+
+The hardware simulation was developed using Wokwi because the physical prototype was not available during the individual development of SafeBridge.
+
+**Wokwi Simulation:** https://wokwi.com/projects/482813560654794753
+
+The simulation uses an ESP32 and an ultrasonic sensor to measure the distance between the sensor and the water surface.
+
+### Components Used
+
+- ESP32
+- Ultrasonic sensor
+- Servo motor
+- Buzzer
+- OLED display
+- Red LED
+- Green LED
+
+### Safe Condition
+
+When the water level is within the safe range, the green LED indicates that conditions are safe.
+
+![SafeBridge Safe Condition](images/safe_wokwi.png)
+
+### Critical Condition
+
+When the measured distance reaches the critical threshold, the red LED and buzzer are activated. A countdown begins before the servo motor closes the bridge barrier.
+
+![SafeBridge Critical Condition](images/danger_wokwi.png)
 
 ### Monitoring Conditions
 
-The system uses sensor readings to identify different bridge conditions.
-
 | Condition | Sensor Reading | System Response |
-|:---|:---|:---|
-| **Safe** | Above 250 cm | Green LED indicates safe conditions. |
-| **Warning** | Above 150 cm and up to 250 cm | Warning status is displayed. |
-| **Critical** | 150 cm or below | Red LED and buzzer activate, followed by a countdown before the barrier closes. |
+|---|---|---|
+| Safe | Above 250 cm | Green LED indicates safe conditions. |
+| Warning | Above 150 cm and up to 250 cm | Warning condition is displayed. |
+| Critical | 150 cm or below | Red LED and buzzer activate, followed by a countdown and barrier closure. |
 
-The barrier remains closed until the sensor readings return to safe conditions.
+The barrier remains closed until the system detects that conditions have returned to the safe range.
 
-## 7. MQTT Communication
+## 7. User Roles
 
-**MQTT (Message Queuing Telemetry Transport)** is used to transmit sensor readings from the ESP32 simulation to the backend.
+SafeBridge provides different access levels depending on the type of user.
 
-The system uses the **HiveMQ public MQTT broker**.
+| User Role | Functions |
+|---|---|
+| Administrator | View the dashboard, add and delete bridges, and manage municipal employee accounts. |
+| Municipal Employee | Log in and view the monitoring dashboard. |
+| Citizen | Register an account, log in, view the dashboard and receive SMS notifications. |
 
-The ESP32 publishes readings to the following MQTT topic:
-
-` safebridge-ashley-12/readings `
-
-The backend subscribes to this topic and receives the sensor data for processing.
-
-MQTT was used to support communication between the Wokwi simulation and the cloud-based backend.
+Citizens can create their own accounts, while municipal employee accounts are managed by the administrator.
 
 ## 8. Backend and Database
 
-The backend was developed using **Node.js and Express.js**.
+The backend was developed using Node.js and Express.js. It handles communication between the website, database and monitoring system.
 
-It is responsible for:
+Neon PostgreSQL is used to store system information, including:
 
-- Receiving and processing sensor readings.
-- Handling communication between the website and database.
-- Managing user registration and authentication.
-- Managing user roles.
-- Handling bridge management.
-- Generating and storing alerts.
-- Handling SMS notifications.
-- Retrieving monitoring and weather information.
+- User accounts and login details.
+- Registered bridges.
+- Sensor readings.
+- Monitoring alerts.
+- Cached weather information.
 
-The system uses **Neon PostgreSQL** as its database.
+Passwords are hashed using bcrypt before being stored in the database. JWT is used for authentication.
 
-### Database Tables
+## 9. MQTT Communication
 
-The main database tables include:
+MQTT is used to send sensor readings from the ESP32 simulation to the backend through the HiveMQ broker.
 
-| Table | Purpose |
-|:---|:---|
-| **users** | Stores user account information and roles. |
-| **bridges** | Stores bridge details and monitoring thresholds. |
-| **readings** | Stores sensor readings and hardware status information. |
-| **alerts** | Stores alerts generated when monitoring conditions require attention. |
-| **weather_cache** | Stores cached weather information retrieved from the external weather service. |
+The ESP32 publishes readings to the following MQTT topic:
 
-**Security:** Passwords are hashed before being stored in the database.
+`safebridge-ashley-12/readings`
 
-## 9. SMS Notifications
+The backend subscribes to the topic, receives the readings and processes them before updating the database.
 
-SMS notifications are integrated using the **Africa's Talking Sandbox**.
+## 10. SMS Notifications
 
-The backend checks whether the bridge condition has changed from its previous status. When a change occurs, the system sends an appropriate SMS notification.
+Africa's Talking Sandbox was used to implement SMS notifications.
 
-Notifications are sent when the monitoring condition changes between **safe, warning and critical**.
+Notifications are sent when the monitoring status changes, rather than sending repeated messages for every sensor reading.
 
-The Africa's Talking Sandbox was used to test SMS functionality. A live account would be required to send SMS messages to real mobile numbers.
+The sandbox was used for testing the notification functionality. Sending SMS messages to real phone numbers requires a live account with the necessary credits.
 
-## 10. Testing
+## 11. Testing
 
-Different testing methods were used to check the functionality and communication of the SafeBridge system.
+The system was tested to check that the different components work correctly.
 
-| Testing Method | Purpose |
-|:---|:---|
-| **Wokwi** | Simulated the ESP32 and tested sensor readings, warning conditions and hardware responses. |
-| **Thunder Client** | Sent HTTP requests to backend API endpoints to test their functionality and responses. |
-| **Database testing** | Checked that sensor readings, alerts and user information were stored and retrieved correctly from Neon PostgreSQL. |
-| **Africa's Talking Sandbox** | Tested the sending of SMS notifications. |
-| **Website testing** | Checked user registration, login, dashboard access and different user roles. |
+| Component | Testing Method |
+|---|---|
+| Website | Tested login, registration and dashboard functionality. |
+| Backend API | Tested endpoints using Thunder Client. |
+| Database | Checked that user details, bridges, readings and alerts were stored correctly. |
+| MQTT | Tested communication between the ESP32 simulation and backend. |
+| SMS | Tested notification functionality using Africa's Talking Sandbox. |
+| Hardware simulation | Tested safe, warning and critical conditions using Wokwi. |
 
-## 11. Deployment
+## 12. Deployment
 
-The project uses the following online services:
+The project uses the following platforms:
 
-| Service | Purpose |
-|:---|:---|
-| **Render** | Hosts the frontend and backend. |
-| **Neon** | Provides the PostgreSQL database. |
-| **HiveMQ** | Provides the MQTT message broker. |
-| **Africa's Talking** | Provides the SMS sandbox for notification testing. |
-| **Wokwi** | Provides the ESP32 hardware simulation environment. |
+| Component | Platform |
+|---|---|
+| Frontend | Render |
+| Backend | Render |
+| Database | Neon |
+| MQTT Broker | HiveMQ |
+| Hardware Simulation | Wokwi |
 
-## 12. Future Improvements
+## 13. Future Improvements
 
-Possible future improvements include:
+- Improve the system's monitoring and reporting capabilities.
+- Add more monitoring features.
+- Improve the dashboard and data visualisation.
+- Expand testing with physical hardware.
+- Integrate live SMS notifications.
 
-- Extending the functionality available to municipal employees.
-- Improving the system's monitoring and notification capabilities.
-- Testing SMS notifications using a live SMS service account.
-- Testing the system with physical hardware.
-- Further improving the website's functionality and user experience.
+## 14. Author
 
-## 13. Author
+**Ashley Van Der Merwe**
 
-**Developed by:** Ashley Van Der Merwe
+Individual SafeBridge Project
 
-**Project:** SafeBridge – IoT Bridge Monitoring and Early Warning System
+GitHub: https://github.com/Ashley176-lab
