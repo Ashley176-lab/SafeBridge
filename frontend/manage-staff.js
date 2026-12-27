@@ -1,4 +1,4 @@
-const API_BASE = "https://floodwarning-webapp-z0sk.onrender.com";
+const API_BASE = "https://safebridge-api.onrender.com";
 
 const loggedInUser = JSON.parse(localStorage.getItem("bridgeguard_user"));
 
