@@ -1,127 +1,245 @@
+
+// ==========================================
+// SAFEBRIDGE CONFIGURATION
+// ==========================================
+
 const API_BASE = "https://safebridge-api.onrender.com";
 
-const loggedInUser = JSON.parse(localStorage.getItem("bridgeguard_user"));
+const loggedInUser = JSON.parse(
+    localStorage.getItem("bridgeguard_user")
+);
 
-const navEntries = performance.getEntriesByType("navigation");
+const token = localStorage.getItem("bridgeguard_token");
 
-const isReload = navEntries.length > 0 && navEntries[0].type === "reload";
+// ==========================================
+// ADMIN AUTHENTICATION
+// ==========================================
 
-if (isReload) {
-  localStorage.removeItem("bridgeguard_user");
+if (!loggedInUser || !token) {
+    window.location.href = "login.html?reason=notloggedin";
+    throw new Error("Please log in.");
 }
 
-if (!loggedInUser || loggedInUser.role !== "admin" || isReload) {
-  window.location.href = "login.html?reason=notloggedin";
+if (loggedInUser.role !== "admin") {
+    window.location.href = "login.html?reason=unauthorized";
+    throw new Error("Admin access required.");
 }
+
+// ==========================================
+// AUTHENTICATION HEADERS
+// ==========================================
+
+function getAuthHeaders() {
+    return {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+    };
+}
+
+// ==========================================
+// LOAD ALL EXISTING BRIDGES
+// ==========================================
 
 async function loadBridgeList() {
-  const response = await fetch(`${API_BASE}/api/bridges`);
-  const bridges = await response.json();
+    const listBox = document.getElementById("bridge-list");
 
-  const listBox = document.getElementById("bridge-list");
-  listBox.innerHTML = "";
-
-  bridges.forEach((bridge) => {
-    const row = document.createElement("div");
-
-    row.className = "manage-row";
-
-    row.innerHTML = `
-      <div>
-        <div class="manage-row-title">${bridge.name} (${bridge.code})</div>
-        <div class="manage-row-sub">${bridge.location}</div>
-      </div>
-
-      <button class="delete-btn" data-id="${bridge.id}">
-        Delete
-      </button>
-    `;
-
-    listBox.appendChild(row);
-  });
-
-  document.querySelectorAll(".delete-btn").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const id = btn.getAttribute("data-id");
-
-      if (!confirm("Mark this bridge as inactive?")) return;
-
-      const response = await fetch(`${API_BASE}/api/bridges/${id}`, {
-        method: "DELETE",
-      });
-
-      if (response.ok) {
-        loadBridgeList();
-      } else {
-        alert("Failed to delete bridge");
-      }
-    });
-  });
-}
-
-document
-  .getElementById("add-bridge-form")
-  .addEventListener("submit", async (e) => {
-    e.preventDefault();
-
-    const messageBox = document.getElementById("form-message");
-    messageBox.textContent = "";
-
-    const body = {
-      code: document.getElementById("code").value,
-
-      name: document.getElementById("name").value,
-
-      location: document.getElementById("location").value,
-
-      warning_threshold_cm: parseFloat(
-        document.getElementById("warning_threshold_cm").value,
-      ),
-
-      danger_threshold_cm: parseFloat(
-        document.getElementById("danger_threshold_cm").value,
-      ),
-
-      vibration_threshold_g: parseFloat(
-        document.getElementById("vibration_threshold_g").value,
-      ),
-
-      latitude: parseFloat(document.getElementById("latitude").value),
-
-      longitude: parseFloat(document.getElementById("longitude").value),
-    };
+    listBox.innerHTML = "<p>Loading bridges...</p>";
 
     try {
-      const response = await fetch(`${API_BASE}/api/bridges`, {
-        method: "POST",
+        const response = await fetch(
+            `${API_BASE}/api/bridges/all`,
+            {
+                method: "GET",
+                headers: getAuthHeaders()
+            }
+        );
 
-        headers: {
-          "Content-Type": "application/json",
-        },
+        const data = await response.json();
 
-        body: JSON.stringify(body),
-      });
+        if (!response.ok) {
+            listBox.innerHTML =
+                `<p>Failed to load bridges: ${data.error || "Unknown error"}</p>`;
+            return;
+        }
 
-      const data = await response.json();
+        listBox.innerHTML = "";
 
-      if (!response.ok) {
-        messageBox.style.color = "#f87171";
-        messageBox.textContent = data.error || "Failed to add bridge";
-        return;
-      }
+        if (!Array.isArray(data) || data.length === 0) {
+            listBox.innerHTML = "<p>No bridges have been added yet.</p>";
+            return;
+        }
 
-      messageBox.style.color = "#34d399";
+        data.forEach((bridge) => {
+            const row = document.createElement("div");
 
-      messageBox.textContent = `Bridge "${data.name}" added successfully.`;
+            row.className = "manage-row";
 
-      document.getElementById("add-bridge-form").reset();
+            const status = bridge.is_active
+                ? "Active"
+                : "Inactive";
 
-      loadBridgeList();
-    } catch (err) {
-      messageBox.style.color = "#f87171";
+            row.innerHTML = `
+                <div>
+                    <div class="manage-row-title">
+                        ${bridge.name} (${bridge.code})
+                    </div>
 
-      messageBox.textContent = "Could not reach the server. Is it running?";
+                    <div class="manage-row-sub">
+                        ${bridge.location}
+                    </div>
+
+                    <div class="manage-row-sub">
+                        Status: ${status}
+                    </div>
+                </div>
+
+                ${
+                    bridge.is_active
+                    ? `<button class="delete-btn" data-id="${bridge.id}">
+                        Delete
+                       </button>`
+                    : `<span>Inactive</span>`
+                }
+            `;
+
+            listBox.appendChild(row);
+        });
+
+        // ==========================================
+        // DELETE BRIDGE
+        // ==========================================
+
+        document.querySelectorAll(".delete-btn").forEach((btn) => {
+
+            btn.addEventListener("click", async () => {
+
+                const id = btn.getAttribute("data-id");
+
+                if (!confirm("Mark this bridge as inactive?")) {
+                    return;
+                }
+
+                try {
+                    const response = await fetch(
+                        `${API_BASE}/api/bridges/${id}`,
+                        {
+                            method: "DELETE",
+                            headers: getAuthHeaders()
+                        }
+                    );
+
+                    const result = await response.json();
+
+                    if (response.ok) {
+                        alert("Bridge successfully marked as inactive.");
+                        await loadBridgeList();
+                    } else {
+                        alert(
+                            result.error || "Failed to delete bridge."
+                        );
+                    }
+
+                } catch (error) {
+                    alert("Could not connect to the server.");
+                }
+            });
+        });
+
+    } catch (error) {
+        console.error("Error loading bridges:", error);
+
+        listBox.innerHTML =
+            "<p>Could not connect to the server. Please try again.</p>";
     }
-  });
+}
+
+// ==========================================
+// ADD NEW BRIDGE
+// ==========================================
+
+document
+    .getElementById("add-bridge-form")
+    .addEventListener("submit", async (e) => {
+
+        e.preventDefault();
+
+        const messageBox = document.getElementById("form-message");
+
+        messageBox.textContent = "";
+
+        const body = {
+            code: document.getElementById("code").value,
+
+            name: document.getElementById("name").value,
+
+            location: document.getElementById("location").value,
+
+            warning_threshold_cm: parseFloat(
+                document.getElementById("warning_threshold_cm").value
+            ),
+
+            danger_threshold_cm: parseFloat(
+                document.getElementById("danger_threshold_cm").value
+            ),
+
+            vibration_threshold_g: parseFloat(
+                document.getElementById("vibration_threshold_g").value
+            ),
+
+            latitude: parseFloat(
+                document.getElementById("latitude").value
+            ),
+
+            longitude: parseFloat(
+                document.getElementById("longitude").value
+            )
+        };
+
+        try {
+            const response = await fetch(
+                `${API_BASE}/api/bridges`,
+                {
+                    method: "POST",
+
+                    headers: getAuthHeaders(),
+
+                    body: JSON.stringify(body)
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                messageBox.style.color = "#f87171";
+
+                messageBox.textContent =
+                    data.error || "Failed to add bridge.";
+
+                return;
+            }
+
+            messageBox.style.color = "#34d399";
+
+            messageBox.textContent =
+                `Bridge "${data.name}" added successfully.`;
+
+            document.getElementById("add-bridge-form").reset();
+
+            // Refresh the complete bridge list
+            await loadBridgeList();
+
+        } catch (error) {
+            console.error("Error adding bridge:", error);
+
+            messageBox.style.color = "#f87171";
+
+            messageBox.textContent =
+                "Could not reach the server. Please try again.";
+        }
+    });
+
+// ==========================================
+// INITIALISE BRIDGE LIST
+// ==========================================
 
 loadBridgeList();
