@@ -1,21 +1,17 @@
+// ==========================================
+// SAFEBRIDGE ADMIN AUTHENTICATION
+// ==========================================
+
 const loggedInUser = JSON.parse(
     localStorage.getItem("bridgeguard_user")
 );
 
+// Check whether the user is logged in and is an admin
 if (!loggedInUser || loggedInUser.role !== "admin") {
     window.location.href = "login.html?reason=unauthorized";
+    throw new Error("Admin access required.");
 }
 
-const navEntries = performance.getEntriesByType("navigation");
-const isReload = navEntries.length > 0 && navEntries[0].type === "reload";
-
-if (isReload) {
-  localStorage.removeItem("bridgeguard_user");
-}
-
-if (!loggedInUser || loggedInUser.role !== "admin" || isReload) {
-  window.location.href = "login.html?reason=notloggedin";
-}
-
+// Display logged-in admin
 document.getElementById("welcome-text").textContent =
-  `Logged in as ${loggedInUser.name} (Admin)`;
+    `Logged in as ${loggedInUser.name} (Admin)`;
